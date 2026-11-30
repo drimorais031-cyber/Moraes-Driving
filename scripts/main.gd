@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
-	if car == null or race_finished:
+	if car == null or race_finished or (garage_panel != null and garage_panel.visible):
 		return
 	var accelerating := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or touch.accelerate
 	var braking := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or touch.brake
