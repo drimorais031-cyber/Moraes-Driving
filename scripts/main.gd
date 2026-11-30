@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	if accelerating:
 		signed_speed = move_toward(signed_speed, max_speed, acceleration_power * delta)
 	elif braking:
-		signed_speed = move_toward(signed_speed, -12.0, 32.0 * delta)
+		signed_speed = move_toward(signed_speed, -12.0, (32.0 + float(brake_level) * 5.0) * delta)
 	else:
 		signed_speed = move_toward(signed_speed, 0.0, 5.5 * delta)
 
@@ -404,7 +404,8 @@ func _toggle_garage() -> void:
 	garage_panel.visible = not garage_panel.visible
 	if garage_panel.visible:
 		_refresh_garage()
-	get_tree().paused = garage_panel.visible
+	if car != null:
+		car.set_physics_process(not garage_panel.visible)
 
 func _select_vehicle(index: int) -> void:
 	selected_vehicle = clampi(index, 0, VEHICLE_NAMES.size() - 1)
