@@ -9,11 +9,23 @@ const CHECKPOINT_COUNT := 8
 const CHECKPOINT_REWARD := 25
 const LAP_REWARD := 100
 const FINISH_REWARD := 250
+const ENGINE_UPGRADE_COST := 150
+const BRAKE_UPGRADE_COST := 120
+const VEHICLE_NAMES := ["Street", "Sport", "Rally"]
+const VEHICLE_COLORS := [Color(0.88, 0.08, 0.06), Color(0.08, 0.32, 0.92), Color(0.95, 0.72, 0.08)]
 
 var car: CharacterBody3D
 var camera: Camera3D
 var hud_label: Label
 var speed_label: Label
+var garage_panel: Panel
+var garage_info: Label
+var car_body_material: StandardMaterial3D
+var selected_vehicle := 0
+var engine_level := 0
+var brake_level := 0
+var max_speed := 48.0
+var acceleration_power := 25.0
 var next_checkpoint := 1
 var lap := 1
 var race_time := 0.0
@@ -24,6 +36,7 @@ var track_points: Array[Vector3] = []
 var checkpoint_positions: Array[Vector3] = []
 
 func _ready() -> void:
+	_load_progress()
 	_build_environment()
 	_build_track()
 	_build_car()
@@ -54,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	var forward := -car.global_transform.basis.z
 	var signed_speed := car.velocity.dot(forward)
 	if accelerating:
-		signed_speed = move_toward(signed_speed, 48.0, 25.0 * delta)
+		signed_speed = move_toward(signed_speed, max_speed, acceleration_power * delta)
 	elif braking:
 		signed_speed = move_toward(signed_speed, -12.0, 32.0 * delta)
 	else:
@@ -233,11 +246,11 @@ func _build_car() -> void:
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(2.0, 0.75, 4.0)
 	body.mesh = body_mesh
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.88, 0.08, 0.06)
-	body_mat.metallic = 0.35
-	body_mat.roughness = 0.28
-	body.material_override = body_mat
+	car_body_material = StandardMaterial3D.new()
+	car_body_material.albedo_color = VEHICLE_COLORS[selected_vehicle]
+	car_body_material.metallic = 0.35
+	car_body_material.roughness = 0.28
+	body.material_override = car_body_material
 	body.position.y = 0.05
 	car.add_child(body)
 
@@ -280,16 +293,19 @@ func _check_checkpoint() -> void:
 		return
 	if car.global_position.distance_to(checkpoint_positions[next_checkpoint]) < 10.0:
 		coins += CHECKPOINT_REWARD
+		_save_progress()
 		next_checkpoint += 1
 		if next_checkpoint >= CHECKPOINT_COUNT:
 			next_checkpoint = 0
 			lap += 1
 			if lap <= TOTAL_LAPS:
 				coins += LAP_REWARD
+				_save_progress()
 			if lap > TOTAL_LAPS:
 				race_finished = true
 				lap = TOTAL_LAPS
 				coins += FINISH_REWARD
+				_save_progress()
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -314,6 +330,130 @@ func _build_hud() -> void:
 	_add_touch_button(layer, "▶", Vector2(155, -125), "right")
 	_add_touch_button(layer, "FREIO", Vector2(-240, -125), "brake")
 	_add_touch_button(layer, "ACELERAR", Vector2(-115, -125), "accelerate")
+	_build_garage(layer)
+
+func _build_garage(layer: CanvasLayer) -> void:
+	var open_button := Button.new()
+	open_button.text = "GARAGEM"
+	open_button.anchor_left = 1.0
+	open_button.anchor_right = 1.0
+	open_button.anchor_top = 0.0
+	open_button.anchor_bottom = 0.0
+	open_button.position = Vector2(-180, 22)
+	open_button.custom_minimum_size = Vector2(150, 52)
+	open_button.add_theme_font_size_override("font_size", 20)
+	layer.add_child(open_button)
+	open_button.pressed.connect(_toggle_garage)
+
+	garage_panel = Panel.new()
+	garage_panel.position = Vector2(350, 135)
+	garage_panel.size = Vector2(580, 450)
+	garage_panel.visible = false
+	layer.add_child(garage_panel)
+
+	var title := Label.new()
+	title.text = "GARAGEM E MELHORIAS"
+	title.position = Vector2(24, 16)
+	title.add_theme_font_size_override("font_size", 28)
+	garage_panel.add_child(title)
+
+	garage_info = Label.new()
+	garage_info.position = Vector2(24, 62)
+	garage_info.size = Vector2(530, 70)
+	garage_info.add_theme_font_size_override("font_size", 19)
+	garage_panel.add_child(garage_info)
+
+	var car_title := Label.new()
+	car_title.text = "SELECIONE SEU CARRO"
+	car_title.position = Vector2(24, 145)
+	car_title.add_theme_font_size_override("font_size", 18)
+	garage_panel.add_child(car_title)
+
+	for i in range(VEHICLE_NAMES.size()):
+		var vehicle_button := Button.new()
+		vehicle_button.text = VEHICLE_NAMES[i]
+		vehicle_button.position = Vector2(24 + i * 175, 180)
+		vehicle_button.size = Vector2(155, 54)
+		garage_panel.add_child(vehicle_button)
+		vehicle_button.pressed.connect(_select_vehicle.bind(i))
+
+	var engine_button := Button.new()
+	engine_button.text = "MELHORAR MOTOR"
+	engine_button.position = Vector2(24, 270)
+	engine_button.size = Vector2(245, 62)
+	garage_panel.add_child(engine_button)
+	engine_button.pressed.connect(_buy_engine_upgrade)
+
+	var brake_button := Button.new()
+	brake_button.text = "MELHORAR FREIOS"
+	brake_button.position = Vector2(300, 270)
+	brake_button.size = Vector2(245, 62)
+	garage_panel.add_child(brake_button)
+	brake_button.pressed.connect(_buy_brake_upgrade)
+
+	var close_button := Button.new()
+	close_button.text = "VOLTAR À CORRIDA"
+	close_button.position = Vector2(150, 365)
+	close_button.size = Vector2(280, 58)
+	garage_panel.add_child(close_button)
+	close_button.pressed.connect(_toggle_garage)
+
+	_refresh_garage()
+
+func _toggle_garage() -> void:
+	garage_panel.visible = not garage_panel.visible
+	if garage_panel.visible:
+		_refresh_garage()
+	get_tree().paused = garage_panel.visible
+
+func _select_vehicle(index: int) -> void:
+	selected_vehicle = clampi(index, 0, VEHICLE_NAMES.size() - 1)
+	if car_body_material != null:
+		car_body_material.albedo_color = VEHICLE_COLORS[selected_vehicle]
+	_save_progress()
+	_refresh_garage()
+
+func _buy_engine_upgrade() -> void:
+	if engine_level >= 5 or coins < ENGINE_UPGRADE_COST:
+		return
+	coins -= ENGINE_UPGRADE_COST
+	engine_level += 1
+	max_speed += 4.0
+	acceleration_power += 2.0
+	_save_progress()
+	_refresh_garage()
+
+func _buy_brake_upgrade() -> void:
+	if brake_level >= 5 or coins < BRAKE_UPGRADE_COST:
+		return
+	coins -= BRAKE_UPGRADE_COST
+	brake_level += 1
+	_save_progress()
+	_refresh_garage()
+
+func _refresh_garage() -> void:
+	if garage_info == null:
+		return
+	garage_info.text = "Créditos: %d\nCarro: %s | Motor: %d/5 | Freios: %d/5\nVelocidade máxima: %d km/h" % [coins, VEHICLE_NAMES[selected_vehicle], engine_level, brake_level, int(max_speed * 3.6)]
+
+func _save_progress() -> void:
+	var save := ConfigFile.new()
+	save.set_value("garage", "coins", coins)
+	save.set_value("garage", "vehicle", selected_vehicle)
+	save.set_value("garage", "engine_level", engine_level)
+	save.set_value("garage", "brake_level", brake_level)
+	save.save("user://moraes_driving.cfg")
+
+func _load_progress() -> void:
+	var save := ConfigFile.new()
+	if save.load("user://moraes_driving.cfg") != OK:
+		return
+	coins = int(save.get_value("garage", "coins", 0))
+	selected_vehicle = clampi(int(save.get_value("garage", "vehicle", 0)), 0, VEHICLE_NAMES.size() - 1)
+	engine_level = clampi(int(save.get_value("garage", "engine_level", 0)), 0, 5)
+	brake_level = clampi(int(save.get_value("garage", "brake_level", 0)), 0, 5)
+	max_speed = 48.0 + engine_level * 4.0
+	acceleration_power = 25.0 + engine_level * 2.0
 
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
 	var button := Button.new()
