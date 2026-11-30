@@ -167,7 +167,7 @@ func _build_track() -> void:
 			segment.add_child(barrier_body)
 
 		if i % 12 == 0:
-			_add_track_light(segment, 1.0, length)
+			_add_track_light(segment, 1.0)
 
 	for i in range(CHECKPOINT_COUNT):
 		var idx := int(float(i) * float(TRACK_POINTS) / float(CHECKPOINT_COUNT))
@@ -175,7 +175,7 @@ func _build_track() -> void:
 		var tangent := track_points[(idx + 1) % TRACK_POINTS] - track_points[idx]
 		_add_checkpoint_marker(checkpoint_positions[i], i == 0, tangent)
 
-func _add_track_light(segment: Node3D, side: float, segment_length: float) -> void:
+func _add_track_light(segment: Node3D, side: float) -> void:
 	var pole := MeshInstance3D.new()
 	var pole_mesh := CylinderMesh.new()
 	pole_mesh.top_radius = 0.12
