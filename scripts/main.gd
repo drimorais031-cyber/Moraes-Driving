@@ -27,6 +27,10 @@ func _ready() -> void:
 	_build_hud()
 
 func _process(delta: float) -> void:
+	if camera != null and car != null:
+		var follow_pos := car.global_position + car.global_transform.basis.z * 11.0 + Vector3(0, 6.0, 0)
+		camera.global_position = camera.global_position.lerp(follow_pos, minf(delta * 4.0, 1.0))
+		camera.look_at(car.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 	if not race_finished:
 		race_time += delta
 		_check_checkpoint()
@@ -166,7 +170,7 @@ func _build_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
 	car.position = track_points[0] + Vector3(0, 0.9, 0)
-	car.rotation.y = -PI * 0.5
+	car.look_at(car.global_position + (track_points[1] - track_points[0]), Vector3.UP)
 	add_child(car)
 
 	var shape_node := CollisionShape3D.new()
