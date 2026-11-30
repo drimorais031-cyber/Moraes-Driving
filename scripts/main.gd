@@ -1,20 +1,24 @@
 extends Node3D
 
-const TRACK_POINTS := 64
+const TRACK_POINTS := 96
 const TRACK_RADIUS_X := 95.0
 const TRACK_RADIUS_Z := 62.0
 const ROAD_WIDTH := 15.0
 const TOTAL_LAPS := 3
 const CHECKPOINT_COUNT := 8
+const CHECKPOINT_REWARD := 25
+const LAP_REWARD := 100
+const FINISH_REWARD := 250
 
 var car: CharacterBody3D
 var camera: Camera3D
 var hud_label: Label
 var speed_label: Label
-var next_checkpoint := 0
+var next_checkpoint := 1
 var lap := 1
 var race_time := 0.0
 var race_finished := false
+var coins := 0
 var touch := {"accelerate": false, "brake": false, "left": false, "right": false}
 var track_points: Array[Vector3] = []
 var checkpoint_positions: Array[Vector3] = []
@@ -37,7 +41,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
-	if car == null:
+	if car == null or race_finished:
 		return
 	var accelerating := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or touch.accelerate
 	var braking := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or touch.brake
@@ -48,7 +52,6 @@ func _physics_process(delta: float) -> void:
 		steer += 1.0
 
 	var forward := -car.global_transform.basis.z
-	var horizontal_speed := Vector2(car.velocity.x, car.velocity.z).length()
 	var signed_speed := car.velocity.dot(forward)
 	if accelerating:
 		signed_speed = move_toward(signed_speed, 48.0, 25.0 * delta)
@@ -67,6 +70,7 @@ func _physics_process(delta: float) -> void:
 	car.move_and_slide()
 	if car.global_position.y < -5.0:
 		car.global_position = track_points[0] + Vector3(0, 1, 0)
+		car.look_at(track_points[1], Vector3.UP)
 		car.velocity = Vector3.ZERO
 
 func _build_environment() -> void:
@@ -100,13 +104,15 @@ func _build_environment() -> void:
 func _build_track() -> void:
 	for i in range(TRACK_POINTS):
 		var a := TAU * float(i) / float(TRACK_POINTS)
-		track_points.append(Vector3(cos(a) * TRACK_RADIUS_X, 0.0, sin(a) * TRACK_RADIUS_Z))
+		var x := cos(a) * TRACK_RADIUS_X + cos(3.0 * a) * 11.0 + sin(5.0 * a) * 4.0
+		var z := sin(a) * TRACK_RADIUS_Z + sin(3.0 * a) * 8.0 + cos(4.0 * a) * 3.0
+		track_points.append(Vector3(x, 0.0, z))
 
 	for i in range(TRACK_POINTS):
 		var a: Vector3 = track_points[i]
 		var b: Vector3 = track_points[(i + 1) % TRACK_POINTS]
 		var direction := (b - a).normalized()
-		var length := a.distance_to(b) + 1.0
+		var length := a.distance_to(b) + 1.2
 		var center := (a + b) * 0.5
 		var segment := Node3D.new()
 		segment.position = center
@@ -131,14 +137,24 @@ func _build_track() -> void:
 		segment.add_child(road_body)
 
 		for side in [-1.0, 1.0]:
+			var curb := MeshInstance3D.new()
+			var curb_mesh := BoxMesh.new()
+			curb_mesh.size = Vector3(0.9, 0.16, length * 0.48)
+			curb.mesh = curb_mesh
+			var curb_mat := StandardMaterial3D.new()
+			curb_mat.albedo_color = Color(0.88, 0.08, 0.06) if i % 2 == 0 else Color(0.92, 0.92, 0.88)
+			curb.material_override = curb_mat
+			curb.position = Vector3(side * (ROAD_WIDTH * 0.5 + 0.48), 0.13, 0)
+			segment.add_child(curb)
+
 			var barrier := MeshInstance3D.new()
 			var barrier_mesh := BoxMesh.new()
 			barrier_mesh.size = Vector3(0.65, 1.0, length)
 			barrier.mesh = barrier_mesh
 			var barrier_mat := StandardMaterial3D.new()
-			barrier_mat.albedo_color = Color(0.85, 0.82, 0.72)
+			barrier_mat.albedo_color = Color(0.82, 0.84, 0.86)
 			barrier.material_override = barrier_mat
-			barrier.position = Vector3(side * (ROAD_WIDTH * 0.5 + 0.45), 0.55, 0)
+			barrier.position = Vector3(side * (ROAD_WIDTH * 0.5 + 1.45), 0.55, 0)
 			segment.add_child(barrier)
 
 			var barrier_body := StaticBody3D.new()
@@ -150,12 +166,45 @@ func _build_track() -> void:
 			barrier_body.position = barrier.position
 			segment.add_child(barrier_body)
 
+		if i % 12 == 0:
+			_add_track_light(segment, 1.0, length)
+
 	for i in range(CHECKPOINT_COUNT):
 		var idx := int(float(i) * float(TRACK_POINTS) / float(CHECKPOINT_COUNT))
 		checkpoint_positions.append(track_points[idx] + Vector3(0, 0.5, 0))
-		_add_checkpoint_marker(checkpoint_positions[i], i == 0)
+		var tangent := track_points[(idx + 1) % TRACK_POINTS] - track_points[idx]
+		_add_checkpoint_marker(checkpoint_positions[i], i == 0, tangent)
 
-func _add_checkpoint_marker(pos: Vector3, is_start: bool) -> void:
+func _add_track_light(segment: Node3D, side: float, segment_length: float) -> void:
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.12
+	pole_mesh.bottom_radius = 0.18
+	pole_mesh.height = 7.0
+	pole.mesh = pole_mesh
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.22, 0.24, 0.27)
+	pole.material_override = pole_mat
+	pole.position = Vector3(side * (ROAD_WIDTH * 0.5 + 5.0), 3.5, 0)
+	segment.add_child(pole)
+
+	var arm := MeshInstance3D.new()
+	var arm_mesh := BoxMesh.new()
+	arm_mesh.size = Vector3(2.0, 0.12, 0.12)
+	arm.mesh = arm_mesh
+	arm.material_override = pole_mat
+	arm.position = pole.position + Vector3(-side * 0.85, 3.25, 0)
+	segment.add_child(arm)
+
+	var lamp := OmniLight3D.new()
+	lamp.position = pole.position + Vector3(-side * 1.6, 3.0, 0)
+	lamp.light_color = Color(1.0, 0.88, 0.68)
+	lamp.light_energy = 0.65
+	lamp.omni_range = 28.0
+	lamp.shadow_enabled = false
+	segment.add_child(lamp)
+
+func _add_checkpoint_marker(pos: Vector3, is_start: bool, direction: Vector3) -> void:
 	var marker := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(ROAD_WIDTH, 0.12, 0.7)
@@ -165,6 +214,7 @@ func _add_checkpoint_marker(pos: Vector3, is_start: bool) -> void:
 	marker.material_override = mat
 	marker.position = pos + Vector3(0, 0.22, 0)
 	add_child(marker)
+	marker.look_at(marker.position + direction, Vector3.UP)
 
 func _build_car() -> void:
 	car = CharacterBody3D.new()
@@ -226,14 +276,20 @@ func _build_camera() -> void:
 	camera.look_at(car.global_position, Vector3.UP)
 
 func _check_checkpoint() -> void:
-	if car.global_position.distance_to(checkpoint_positions[next_checkpoint]) < 9.0:
+	if checkpoint_positions.is_empty() or next_checkpoint >= checkpoint_positions.size():
+		return
+	if car.global_position.distance_to(checkpoint_positions[next_checkpoint]) < 10.0:
+		coins += CHECKPOINT_REWARD
 		next_checkpoint += 1
 		if next_checkpoint >= CHECKPOINT_COUNT:
 			next_checkpoint = 0
 			lap += 1
+			if lap <= TOTAL_LAPS:
+				coins += LAP_REWARD
 			if lap > TOTAL_LAPS:
 				race_finished = true
 				lap = TOTAL_LAPS
+				coins += FINISH_REWARD
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -241,16 +297,16 @@ func _build_hud() -> void:
 	var panel := ColorRect.new()
 	panel.color = Color(0.02, 0.03, 0.04, 0.65)
 	panel.position = Vector2(18, 18)
-	panel.size = Vector2(310, 100)
+	panel.size = Vector2(360, 112)
 	layer.add_child(panel)
 
 	hud_label = Label.new()
-	hud_label.position = Vector2(34, 28)
-	hud_label.add_theme_font_size_override("font_size", 22)
+	hud_label.position = Vector2(16, 10)
+	hud_label.add_theme_font_size_override("font_size", 20)
 	panel.add_child(hud_label)
 
 	speed_label = Label.new()
-	speed_label.position = Vector2(34, 62)
+	speed_label.position = Vector2(16, 72)
 	speed_label.add_theme_font_size_override("font_size", 20)
 	panel.add_child(speed_label)
 
@@ -274,9 +330,9 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
 	button.button_up.connect(func(): touch[action] = false)
 
 func _update_hud() -> void:
-	if hud_label == null or speed_label == null:
+	if hud_label == null or speed_label == null or car == null:
 		return
 	var status := "CORRIDA CONCLUÍDA!" if race_finished else "Volta: %d / %d   CP: %d / %d" % [lap, TOTAL_LAPS, next_checkpoint + 1, CHECKPOINT_COUNT]
-	hud_label.text = "MORAES DRIVING\n" + status
+	hud_label.text = "MORAES DRIVING\n" + status + "\nCréditos: %d" % coins
 	var kmh := int(Vector2(car.velocity.x, car.velocity.z).length() * 3.6)
 	speed_label.text = "%d km/h     Tempo: %02d:%05.2f" % [kmh, int(race_time / 60.0), fmod(race_time, 60.0)]
