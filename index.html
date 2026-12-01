@@ -165,21 +165,25 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  }
  // Silhuetas distintas: hatch compacto, hot hatch, sedã largo e cupê baixo.
  const isCoupe=profile===carModels.porsche,isSedan=profile===carModels.lancer;
- const isOnix=profile===carModels.onix;
+ const isOnix=profile===carModels.onix,isGolf=profile===carModels.golf;
+ // Cada carro recebe uma silhueta própria, com proporções reconhecíveis.
  const bodySections=isOnix?
-  // Proporções do Onix hatch de primeira geração: traseira curta e alta,
-  // capô baixo, para-lamas marcados e cintura ascendente até a coluna C.
   [[-2.12,.70,.48,.79],[-1.98,.91,.43,.98],[-1.55,1.00,.42,1.06],[-.95,1.035,.42,1.09],[.78,1.035,.43,1.055],[1.48,.96,.46,.98],[1.92,.80,.50,.83],[2.08,.70,.54,.75]]:
   isCoupe?
-  [[-2.12,.70,.48,.79],[-1.88,.94,.43,.98],[-1.25,1.02,.42,1.05],[.65,1.02,.43,1.02],[1.55,.92,.46,.91],[2.02,.73,.51,.76]]:
+  [[-2.05,.72,.43,.70],[-1.82,.94,.40,.88],[-1.30,1.02,.39,.94],[.35,1.02,.40,.92],[1.35,.94,.42,.83],[1.88,.78,.46,.70],[2.02,.66,.49,.64]]:
   isSedan?
-  [[-2.15,.73,.48,.78],[-1.92,.96,.43,.98],[-1.15,1.04,.42,1.08],[.85,1.04,.43,1.04],[1.72,.96,.46,.98],[2.12,.76,.52,.78]]:
+  [[-2.18,.72,.47,.78],[-1.98,.96,.42,.98],[-1.25,1.05,.41,1.10],[.78,1.06,.42,1.08],[1.72,1.00,.45,1.00],[2.16,.80,.49,.80]]:
+  isGolf?
+  [[-2.08,.72,.47,.78],[-1.90,.94,.42,.98],[-1.48,1.02,.41,1.08],[-.75,1.04,.42,1.10],[.82,1.02,.43,1.05],[1.48,.94,.46,.96],[1.92,.78,.50,.79],[2.06,.69,.53,.73]]:
   [[-2.12,.72,.48,.78],[-1.88,.96,.43,.97],[-1.12,1.04,.42,1.08],[.78,1.04,.43,1.05],[1.62,.94,.46,.93],[2.04,.76,.51,.77]];
  sectionMesh(bodySections,paint);
- // Capô e tampa traseira fazem parte da superfície contínua da lataria.
-  // Cabine afunilada, com teto menor que a base e para-brisas inclinados.
- const cabinFront=isCoupe?.72:(isOnix?.82:.83),cabinRear=isCoupe?-.98:(isOnix?-1.30:-1.15),roofFront=isCoupe?.40:(isOnix?.34:.38),roofRear=isCoupe?-.82:(isOnix?-.96:-.78);
- sectionMesh([[cabinRear,.80,1.00,1.10],[cabinRear+.16,.78,1.00,1.53],[roofRear,.65,1.48,1.65],[roofFront,.65,1.48,1.65],[cabinFront,.82,1.00,1.12]],paint);
+ // Cabine individual: Onix e Golf altos, Lancer sedã e Porsche bem baixo.
+ const cabinFront=isCoupe?.62:(isOnix?.82:(isGolf?.76:.83));
+ const cabinRear=isCoupe?-1.05:(isOnix?-1.30:(isGolf?-1.28:-1.15));
+ const roofFront=isCoupe?.24:(isOnix?.34:(isGolf?.28:.38));
+ const roofRear=isCoupe?-.88:(isOnix?-.96:(isGolf?-.98:-.78));
+ const roofHeight=isCoupe?1.36:1.65;
+ sectionMesh([[cabinRear,.82,1.00,1.10],[cabinRear+.16,.79,1.00,roofHeight-.12],[roofRear,.65,roofHeight-.05,roofHeight],[roofFront,.65,roofHeight-.05,roofHeight],[cabinFront,.82,1.00,1.12]],paint);
  // Vidros laterais em painéis trapezoidais individuais.
  function panel(points,material){
   const g=new THREE.BufferGeometry(),v=points.flat();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();material.side=THREE.DoubleSide;const m=new THREE.Mesh(g,material);root.add(m);return m;
@@ -258,7 +262,7 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  root.userData.wheels=wheels;return root;
 }
 let player=makeCar(selectedModel.color,selectedModel);scene.add(player);
-const rivals=[];for(let i=0;i<5;i++){const car=makeCar([0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e][i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
+const rivals=[];const rivalProfiles=[carModels.golf,carModels.lancer,carModels.porsche,carModels.onix,carModels.golf];const rivalPaints=[0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e];for(let i=0;i<5;i++){const car=makeCar(rivalPaints[i],rivalProfiles[i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
 // Paisagismo reforçado: espécies bem diferentes e vegetação próxima à pista para aparecer durante a corrida.
 const treeTrunk=mat(0x59412b),leafDark=mat(0x17472e),leafGreen=mat(0x347a3e),leafLight=mat(0x679447),palmLeaf=mat(0x2f7546),bark=mat(0x765238);
 const shrubMats=[mat(0x285c32),mat(0x39733b),mat(0x557f3c),mat(0x7a9348)];
