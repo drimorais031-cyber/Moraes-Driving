@@ -41,16 +41,27 @@ mdStartButton.addEventListener('click', () => {
 window.addEventListener('error', e => {
   mdStartButton.disabled = false;
   mdStartButton.textContent = 'TENTAR NOVAMENTE';
-  mdStartHint.textContent = 'Falha ao carregar o jogo: ' + (e.message || 'erro de inicialização') + '. Atualize a página.';
+  mdStartHint.textContent = 'Falha ao iniciar: ' + (e.message || 'erro de inicialização') + '. Verifique a conexão e tente novamente.';
 });
 window.addEventListener('unhandledrejection', e => {
   mdStartButton.disabled = false;
   mdStartButton.textContent = 'TENTAR NOVAMENTE';
-  mdStartHint.textContent = 'Falha ao carregar o motor 3D. Verifique a conexão e tente novamente.';
+  mdStartHint.textContent = 'Falha no motor 3D: ' + ((e.reason && e.reason.message) || 'não foi possível carregar').toString() + '. Verifique a conexão.';
 });
 </script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try {
+ THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (primaryImportError) {
+ try {
+  THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+ } catch (backupImportError) {
+  const hint=document.querySelector('#start .hint');
+  if(hint)hint.textContent='Não foi possível carregar o motor 3D. Verifique a internet e abra novamente.';
+  throw backupImportError;
+ }
+}
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b8c8);scene.fog=new THREE.Fog(0x91b8c8,150,650);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1200);
