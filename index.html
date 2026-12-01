@@ -95,7 +95,7 @@ const $=id=>document.getElementById(id);
 const ui={score:$('score'),time:$('time'),best:$('best'),speed:$('speed'),gear:$('gear'),start:$('startScreen'),over:$('gameOverScreen'),result:$('resultText')};
 let W=0,H=0,dpr=1,last=0,raf=0;
 let state='menu',elapsed=0,score=0,best=Number(localStorage.getItem('moraesDrivingBest')||0);
-let speed=0,playerX=0,steer=0,lateralVelocity=0,roadOffset=0,spawnClock=0,shake=0,flash=0;
+let speed=0,playerX=0,steer=0,lateralVelocity=0,roadOffset=0,trackDistance=0,spawnClock=0,shake=0,flash=0;
 let objects=[],particles=[];
 const input={left:false,right:false,gas:false,brake:false};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -113,7 +113,7 @@ function roadAt(y){
   const t=clamp((y-horizon)/(H-horizon),0,1);
   // Curvas longas em sequência: a pista muda de direção gradualmente
   // conforme o carro avança, com deslocamento mais forte em primeiro plano.
-  const distance=elapsed*.19+roadOffset*6.2;
+  const distance=trackDistance*.19;
   const bend=Math.sin(distance+t*2.65)*.58+Math.sin(distance*.57+t*1.18+1.1)*.30;
   const curve=bend*W*.17*Math.pow(t,1.42);
   const center=W*.5+curve;
@@ -263,7 +263,9 @@ function update(dt){
     lateralVelocity*=Math.exp(-dt*(2+edgeAmount*5));
     shake=Math.max(shake,.08+edgeAmount*.12);
   }
-  roadOffset=(roadOffset+dt*(.18+speed*1.05)*difficulty)%1;
+  const roadMotion=dt*(.18+speed*1.05)*difficulty;
+  roadOffset=(roadOffset+roadMotion)%1;
+  trackDistance+=roadMotion;
   spawnClock+=dt;
   if(spawnClock>Math.max(.38,1.15/difficulty)){spawnClock=0;spawn();}
   for(let i=objects.length-1;i>=0;i--){
@@ -299,7 +301,11 @@ function render(){
   if(shake>0)ctx.translate(rand(-8,8)*shake,rand(-5,5)*shake);
   drawBackground();drawRoad();drawObjects();
   const road=roadAt(H*.88),px=road.center+playerX*road.half*.58;
-  drawCar(px,H*.88,1.18,'#18bddd',true,clamp(-steer*.12-lateralVelocity*.08,-.22,.22));
+  const roadNear=roadAt(H*.86),roadFar=roadAt(H*.90);
+  const curveHeading=Math.atan2(roadFar.center-roadNear.center,H*.04);
+  // O carro acompanha a orientação da pista, mas a trajetória continua sob controle do jogador.
+  const carHeading=clamp(curveHeading*.72-steer*.10-lateralVelocity*.07,-.32,.32);
+  drawCar(px,H*.88,1.18,'#18bddd',true,carHeading);
   drawParticles(0.016);
   if(flash>0){ctx.fillStyle='rgba(255,40,40,'+(flash*.35)+')';ctx.fillRect(0,0,W,H);}
   ctx.restore();
@@ -309,7 +315,7 @@ function loop(now){
   update(dt);render();raf=requestAnimationFrame(loop);
 }
 function startGame(){
-  elapsed=0;score=0;speed=0;playerX=0;steer=0;lateralVelocity=0;roadOffset=0;spawnClock=0;shake=0;flash=0;objects=[];particles=[];
+  elapsed=0;score=0;speed=0;playerX=0;steer=0;lateralVelocity=0;roadOffset=0;trackDistance=0;spawnClock=0;shake=0;flash=0;objects=[];particles=[];
   Object.keys(input).forEach(k=>input[k]=false);
   state='playing';ui.start.classList.add('hidden');ui.over.classList.add('hidden');updateHud();
 }
