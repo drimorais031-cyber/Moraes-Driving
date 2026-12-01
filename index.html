@@ -142,18 +142,26 @@ for(let i=0;i<90;i++){
  const flower=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),flowerMats[i%3]);
  flower.position.set(p.x,.48,p.z);scene.add(flower);
 }
-// Lago ornamental no centro do autódromo, dentro do anel do circuito e longe do asfalto.
-const shoreMat=mat(0x9a966d,.95),waterMat=new THREE.MeshPhysicalMaterial({color:0x238da5,roughness:.22,metalness:.12,clearcoat:1,clearcoatRoughness:.12});
-const shore=new THREE.Mesh(new THREE.CircleGeometry(1,72),shoreMat);
-shore.rotation.x=-Math.PI/2;shore.scale.set(33,20,1);shore.position.set(0,-.29,0);shore.receiveShadow=true;scene.add(shore);
-const lake=new THREE.Mesh(new THREE.CircleGeometry(1,72),waterMat);
-lake.rotation.x=-Math.PI/2;lake.scale.set(29,17,1);lake.position.set(0,-.235,0);lake.receiveShadow=true;scene.add(lake);
-// Pequenos juncos na margem para dar acabamento natural ao lago.
+// Lago ampliado e deslocado para junto da reta superior, visível diretamente da pista.
+const lakeCenter=new THREE.Vector3(0,0,-76);
+const shoreMat=mat(0xaaa17c,.92),waterMat=new THREE.MeshPhysicalMaterial({color:0x16a9c4,roughness:.13,metalness:.08,clearcoat:1,clearcoatRoughness:.06});
+const shore=new THREE.Mesh(new THREE.CircleGeometry(1,96),shoreMat);
+shore.rotation.x=-Math.PI/2;shore.scale.set(48,28,1);shore.position.set(0,-.27,-76);shore.receiveShadow=true;scene.add(shore);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(1,96),waterMat);
+lake.rotation.x=-Math.PI/2;lake.scale.set(43,24,1);lake.position.set(0,-.205,-76);lake.receiveShadow=true;scene.add(lake);
+// Faixas claras de margem e pequenas pedras tornam o contorno do lago legível à distância.
+const pebbleMat=mat(0xd2c9a8,.9);
+for(let i=0;i<110;i++){
+ const a=i/110*Math.PI*2,rx=46.5,rz=27,x=Math.cos(a)*rx,z=-76+Math.sin(a)*rz;
+ const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.22,.48),0),pebbleMat);
+ pebble.position.set(x,.08,z);pebble.scale.y=.48;scene.add(pebble);
+}
+// Juncos altos na margem, sem esconder a superfície da água.
 const reedMat=mat(0x668044);
-for(let i=0;i<52;i++){
- const a=i/52*Math.PI*2,rx=30.2,rz=17.9,x=Math.cos(a)*rx,z=Math.sin(a)*rz;
- const reed=new THREE.Mesh(new THREE.ConeGeometry(.12,1.15,5),reedMat);
- reed.position.set(x,.12,z);reed.rotation.z=(Math.sin(a)*.18);scene.add(reed);
+for(let i=0;i<68;i++){
+ const a=i/68*Math.PI*2,rx=44.5,rz=25.1,x=Math.cos(a)*rx,z=-76+Math.sin(a)*rz;
+ const reed=new THREE.Mesh(new THREE.ConeGeometry(.13,1.25,5),reedMat);
+ reed.position.set(x,.16,z);reed.rotation.z=Math.sin(a)*.18;scene.add(reed);
 }
 // Patos estilizados em 3D, com corpo, pescoço, cabeça e bico.
 const ducks=[];
@@ -167,7 +175,7 @@ function makeDuck(x,z,phase){
  const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eyeMat);eye.position.set(.22,.98,.88);duck.add(eye);
  duck.position.set(x,-.02,z);duck.rotation.y=phase;scene.add(duck);ducks.push({mesh:duck,phase,x,z});
 }
-[[-12,-5],[-5,6],[5,-7],[13,4],[0,1]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
+[[-22,-81],[-9,-69],[7,-84],[22,-72],[0,-76]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
 // Túnel de concreto atravessando uma das retas superiores. A faixa de rodagem permanece livre.
 function makeStraightTunnel(t0,t1){
  const concrete=mat(0x737d82,.9),inside=mat(0x343e45,.95),count=18;
