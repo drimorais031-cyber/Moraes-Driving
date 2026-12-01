@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#08111d">
+<meta name="description" content="Moraes Driving: jogo de corrida arcade 3D em Canvas, para computador e celular.">
+<title>Moraes Driving | Corrida 3D</title>
+<style>
+:root{color-scheme:dark;--cyan:#4de7ff;--gold:#ffc857;--panel:rgba(7,15,27,.82)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111c;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:#fff;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#102b2d}
+.hud{position:fixed;inset:0;pointer-events:none;padding:clamp(12px,2.5vw,26px);display:flex;flex-direction:column;justify-content:space-between}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{font-weight:950;letter-spacing:.12em;font-size:clamp(14px,2.5vw,22px);text-shadow:0 3px 12px #000}
+.brand span{color:var(--cyan)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.stat{min-width:82px;padding:8px 12px;border:1px solid #ffffff24;border-radius:12px;background:var(--panel);backdrop-filter:blur(8px);text-align:right;box-shadow:0 8px 24px #0003}
+.stat small{display:block;color:#9bb0c4;font-size:9px;letter-spacing:.14em;font-weight:800}
+.stat strong{font-size:clamp(16px,3vw,23px);font-variant-numeric:tabular-nums}
+.bottomHud{display:flex;justify-content:space-between;align-items:flex-end}
+.speedBox{background:var(--panel);border:1px solid #ffffff24;border-radius:16px;padding:10px 16px;min-width:130px;backdrop-filter:blur(8px)}
+.speedBox strong{font-size:clamp(28px,6vw,48px);line-height:1;font-weight:950;font-variant-numeric:tabular-nums}
+.speedBox small{display:block;color:#a6b8c9;font-size:10px;letter-spacing:.15em;font-weight:800}
+.gear{color:var(--gold);font-weight:900;margin-left:6px}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,rgba(4,12,23,.35),rgba(3,8,16,.84));z-index:5}
+.panel{width:min(440px,94vw);padding:clamp(24px,5vw,38px);border:1px solid #ffffff28;border-radius:24px;background:linear-gradient(145deg,rgba(13,30,48,.96),rgba(5,12,22,.96));box-shadow:0 24px 80px #0009;text-align:center}
+.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.25em;font-weight:900}
+h1{font-size:clamp(32px,8vw,54px);line-height:.98;margin:12px 0 10px;font-weight:1000;letter-spacing:-.05em}
+h1 em{font-style:normal;color:var(--cyan)}
+.panel p{color:#b6c6d6;line-height:1.55;font-size:14px;margin:12px 0 22px}
+.primary{width:100%;border:0;border-radius:13px;padding:15px 20px;background:linear-gradient(100deg,#20c8e7,#57edff);color:#03121d;font-size:15px;font-weight:950;letter-spacing:.1em;cursor:pointer;box-shadow:0 8px 26px #20c8e744}
+.primary:active{transform:scale(.98)}
+.hint{font-size:11px!important;color:#8097ab!important;margin:16px 0 0!important}
+.hidden{display:none!important}
+.mobileControls{position:fixed;inset:auto 0 14px 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 16px;pointer-events:none;z-index:3}
+.pad{display:flex;gap:10px;pointer-events:auto}
+.control{width:clamp(54px,14vw,72px);height:clamp(54px,14vw,72px);border:1px solid #ffffff55;border-radius:18px;background:rgba(7,18,31,.72);color:#fff;font-size:25px;font-weight:900;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0005;touch-action:none;user-select:none}
+.control.action{width:clamp(62px,16vw,82px);height:clamp(62px,16vw,82px);font-size:12px;letter-spacing:.06em;color:var(--gold);border-color:#ffc85788}
+.control.active{background:#26cce8aa;border-color:#8ff5ff}
+@media(pointer:coarse),(max-width:760px){.mobileControls{display:flex}.bottomHud{padding-bottom:88px}.stat{min-width:68px;padding:7px 9px}.stat small{font-size:8px}}
+@media(max-height:480px){.mobileControls{bottom:8px}.control{height:50px;width:50px}.control.action{height:56px;width:62px}.bottomHud{padding-bottom:62px}.panel{padding:18px}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Jogo de corrida Moraes Driving"></canvas>
+<div class="hud">
+  <div class="topbar">
+    <div class="brand">MORAES <span>DRIVING</span></div>
+    <div class="stats">
+      <div class="stat"><small>PONTOS</small><strong id="score">000000</strong></div>
+      <div class="stat"><small>TEMPO</small><strong id="time">00:00</strong></div>
+      <div class="stat"><small>RECORDE</small><strong id="best">000000</strong></div>
+    </div>
+  </div>
+  <div class="bottomHud">
+    <div class="speedBox"><strong id="speed">0</strong><span class="gear" id="gear">N</span><small>KM/H</small></div>
+    <div></div>
+  </div>
+</div>
+<div class="mobileControls" id="controls">
+  <div class="pad">
+    <button class="control" data-control="left" aria-label="Virar para esquerda">◀</button>
+    <button class="control" data-control="right" aria-label="Virar para direita">▶</button>
+  </div>
+  <div class="pad">
+    <button class="control action" data-control="brake" aria-label="Frear">FREIO<br>◀</button>
+    <button class="control action" data-control="gas" aria-label="Acelerar">ACELERAR<br>▲</button>
+  </div>
+</div>
+<div class="overlay" id="startScreen">
+  <div class="panel">
+    <div class="eyebrow">EXPERIÊNCIA ARCADE</div>
+    <h1>MORAES<br><em>DRIVING</em></h1>
+    <p>Assuma o volante, desvie do trânsito e mantenha o pé no acelerador. A pista fica mais rápida a cada segundo.</p>
+    <button class="primary" id="playBtn">JOGAR</button>
+    <p class="hint">TECLADO: WASD / SETAS &nbsp; • &nbsp; CELULAR: CONTROLES NA TELA</p>
+  </div>
+</div>
+<div class="overlay hidden" id="gameOverScreen">
+  <div class="panel">
+    <div class="eyebrow">FIM DE CORRIDA</div>
+    <h1>GAME <em>OVER</em></h1>
+    <p id="resultText">Sua corrida terminou.</p>
+    <button class="primary" id="againBtn">JOGAR NOVAMENTE</button>
+    <p class="hint">DESVIE DOS CARROS E DAS BARREIRAS PARA IR MAIS LONGE</p>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d',{alpha:false});
+const $=id=>document.getElementById(id);
+const ui={score:$('score'),time:$('time'),best:$('best'),speed:$('speed'),gear:$('gear'),start:$('startScreen'),over:$('gameOverScreen'),result:$('resultText')};
+let W=0,H=0,dpr=1,last=0,raf=0;
+let state='menu',elapsed=0,score=0,best=Number(localStorage.getItem('moraesDrivingBest')||0);
+let speed=0,playerX=0,steer=0,roadOffset=0,spawnClock=0,shake=0,flash=0;
+let objects=[],particles=[];
+const input={left:false,right:false,gas:false,brake:false};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize,{passive:true});resize();
+function roadAt(y){
+  const horizon=H*.27;
+  const t=clamp((y-horizon)/(H-horizon),0,1);
+  const curve=Math.sin(elapsed*.22+t*2.4)*W*.055*t;
+  const center=W*.5+curve;
+  const half=W*(.075+.39*Math.pow(t,.88));
+  return {center,half,t};
+}
+function roundedRect(x,y,w,h,r){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+}
+function polygon(points,fill){
+  ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+  ctx.closePath();ctx.fill();
+}
+function drawBackground(){
+  const sky=ctx.createLinearGradient(0,0,0,H*.48);
+  sky.addColorStop(0,'#071426');sky.addColorStop(.65,'#31566a');sky.addColorStop(1,'#b1a078');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  const sunX=W*.76,sunY=H*.18;
+  const glow=ctx.createRadialGradient(sunX,sunY,2,sunX,sunY,H*.2);
+  glow.addColorStop(0,'rgba(255,219,151,.7)');glow.addColorStop(1,'rgba(255,219,151,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H*.5);
+  polygon([[0,H*.32],[W*.12,H*.19],[W*.25,H*.31],[W*.4,H*.17],[W*.57,H*.31],[W*.72,H*.2],[W*.9,H*.3],[W,H*.22],[W,H*.5],[0,H*.5]],'#294b45');
+  polygon([[0,H*.38],[W*.15,H*.28],[W*.3,H*.38],[W*.48,H*.25],[W*.66,H*.38],[W*.82,H*.27],[W,H*.36],[W,H*.55],[0,H*.55]],'#1b3b35');
+  ctx.fillStyle='#21482f';ctx.fillRect(0,H*.45,W,H*.55);
+  for(let i=0;i<30;i++){
+    const x=(i*137)%Math.max(W,1),y=H*.31+(i%5)*H*.018;
+    ctx.fillStyle=i%2?'#18372f':'#355342';
+    ctx.beginPath();ctx.arc(x,y,5+(i%4)*2,0,Math.PI*2);ctx.fill();
+  }
+}
+function drawRoad(){
+  const horizon=H*.27;
+  const top=roadAt(horizon),bottom=roadAt(H);
+  polygon([[top.center-top.half,horizon],[top.center+top.half,horizon],[bottom.center+bottom.half,H],[bottom.center-bottom.half,H]],'#343a40');
+  polygon([[top.center-top.half*.91,horizon],[top.center+top.half*.91,horizon],[bottom.center+bottom.half*.91,H],[bottom.center-bottom.half*.91,H]],'#41464a');
+  const stripeH=H*.035;
+  for(let i=0;i<24;i++){
+    const p=((i/24+roadOffset)%1);
+    const y=horizon+p*(H-horizon);
+    const r=roadAt(y),w=3+12*p;
+    const edge=r.half*.94;
+    const z=p;
+    const curb=14+28*z;
+    const sideY=y;
+    const alt=Math.floor((p*24+roadOffset*24))%2===0;
+    polygon([[r.center-edge-curb,sideY],[r.center-edge,sideY],[r.center-edge,y+stripeH*(.3+z)],[r.center-edge-curb,y+stripeH*(.3+z)]],alt?'#f4f4ed':'#d84343');
+    polygon([[r.center+edge,sideY],[r.center+edge+curb,sideY],[r.center+edge+curb,y+stripeH*(.3+z)],[r.center+edge,y+stripeH*(.3+z)]],alt?'#f4f4ed':'#d84343');
+    const dashY=horizon+(((i/12+roadOffset*1.25)%1)*(H-horizon));
+    const rr=roadAt(dashY),dashW=2+7*((dashY-horizon)/(H-horizon));
+    if(i%2===0){
+      for(let lane=1;lane<=2;lane++){
+        const x=rr.center+(-1+lane/1.5)*rr.half*.56;
+        ctx.fillStyle='rgba(245,245,229,.88)';
+        ctx.fillRect(x-dashW/2,dashY,dashW,Math.max(4,14*((dashY-horizon)/(H-horizon))));
+      }
+    }
+  }
+  const shade=ctx.createLinearGradient(0,horizon,0,H);
+  shade.addColorStop(0,'rgba(0,0,0,.04)');shade.addColorStop(1,'rgba(0,0,0,.22)');
+  ctx.fillStyle=shade;ctx.fillRect(0,horizon,W,H-horizon);
+}
+function drawCar(x,y,scale,color,player){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  ctx.shadowColor='#0009';ctx.shadowBlur=14;ctx.shadowOffsetY=8;
+  ctx.fillStyle='#10151b';roundedRect(-23,-38,46,78,12);ctx.fill();
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.fillStyle=color;roundedRect(-20,-42,40,76,10);ctx.fill();
+  polygon([[-15,-26],[15,-26],[12,-5],[-12,-5]],'#162b3a');
+  ctx.fillStyle=player?'#8ff5ff':'#9cc4d5';roundedRect(-14,-24,28,18,5);ctx.fill();
+  ctx.fillStyle='#17232c';roundedRect(-15,1,30,18,4);ctx.fill();
+  ctx.fillStyle='#f7f4d8';roundedRect(-17,-40,9,5,2);ctx.fill();roundedRect(8,-40,9,5,2);ctx.fill();
+  ctx.fillStyle='#f04444';roundedRect(-17,27,9,5,2);ctx.fill();roundedRect(8,27,9,5,2);ctx.fill();
+  ctx.fillStyle='#080b10';roundedRect(-24,-27,5,18,2);ctx.fill();roundedRect(19,-27,5,18,2);ctx.fill();
+  roundedRect(-24,13,5,18,2);ctx.fill();roundedRect(19,13,5,18,2);ctx.fill();
+  if(player){ctx.fillStyle='#ffffff';roundedRect(-3,9,6,16,2);ctx.fill();}
+  ctx.restore();
+}
+function drawObjects(){
+  objects.sort((a,b)=>a.z-b.z);
+  for(const o of objects){
+    const p=clamp(o.z,0,1),y=H*.27+p*H*.73,r=roadAt(y);
+    const x=r.center+o.lane*r.half*.58;
+    const s=.25+p*1.1;
+    if(o.type==='car')drawCar(x,y,s,o.color,false);
+    else{
+      ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+      ctx.fillStyle='#171c22';ctx.shadowColor='#0008';ctx.shadowBlur=8;
+      roundedRect(-22,-18,44,36,5);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle=o.type==='cone'?'#ff9d32':'#f0b94d';
+      if(o.type==='cone'){polygon([[-12,16],[0,-24],[12,16]],'#ff8b2b');ctx.fillStyle='#fff';ctx.fillRect(-6,3,12,4);}
+      else{ctx.fillRect(-18,-10,36,20);ctx.fillStyle='#333';ctx.fillRect(-25,12,50,6);}
+      ctx.restore();
+    }
+  }
+}
+function drawParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.life<=0){particles.splice(i,1);continue;}
+    ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function spawn(){
+  const lane=rand(-.86,.86);
+  const roll=Math.random();
+  const type=roll<.68?'car':roll<.87?'cone':'barrier';
+  const colors=['#e34b48','#f1b83e','#3f9de0','#e8e8e8','#9b76d1'];
+  objects.push({lane,z:.02,type,color:colors[Math.floor(Math.random()*colors.length)],speed:rand(.025,.065)});
+}
+function update(dt){
+  if(state!=='playing')return;
+  elapsed+=dt;
+  const difficulty=1+Math.min(2.8,elapsed/38);
+  const maxSpeed=1.0;
+  if(input.gas)speed+=.72*dt;
+  else speed-=.16*dt;
+  if(input.brake)speed-=1.35*dt;
+  speed=clamp(speed,0,maxSpeed);
+  const turn=(input.left?-1:0)+(input.right?1:0);
+  steer+=(turn-steer)*Math.min(1,dt*9);
+  playerX+=steer*dt*(.9+speed*.55);
+  playerX=clamp(playerX,-1.12,1.12);
+  if(Math.abs(playerX)>0.92&&speed>.25){speed=Math.max(.18,speed-.48*dt);shake=Math.max(shake,.12);}
+  roadOffset=(roadOffset+dt*(.22+speed*.95)*difficulty)%1;
+  spawnClock+=dt;
+  if(spawnClock>Math.max(.38,1.15/difficulty)){spawnClock=0;spawn();}
+  for(let i=objects.length-1;i>=0;i--){
+    const o=objects[i];o.z+=dt*(.12+speed*.34+o.speed)*difficulty;
+    if(o.z>1.08){objects.splice(i,1);score+=100;continue;}
+    if(o.z>.78&&o.z<.98&&Math.abs(o.lane-playerX)<.24){
+      state='over';speed=0;shake=.5;flash=.45;
+      const finalScore=Math.floor(score+elapsed*20);
+      if(finalScore>best){best=finalScore;localStorage.setItem('moraesDrivingBest',String(best));}
+      ui.result.textContent='Pontuação: '+finalScore.toLocaleString('pt-BR')+' pontos • Tempo: '+formatTime(elapsed)+'. Recorde: '+best.toLocaleString('pt-BR')+'.';
+      ui.over.classList.remove('hidden');
+      break;
+    }
+  }
+  score+=dt*(12+speed*34)*difficulty;
+  shake=Math.max(0,shake-dt*1.8);flash=Math.max(0,flash-dt);
+  if(speed>.4&&Math.random()<dt*12){
+    const r=roadAt(H*.9),x=r.center+playerX*r.half*.58+rand(-10,10);
+    particles.push({x,y:H*.88,vx:rand(-25,25),vy:rand(20,65),life:.35,max:.35,size:rand(1,3),color:'#d9e4e8'});
+  }
+  updateHud();
+}
+function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function updateHud(){
+  ui.score.textContent=Math.floor(score).toString().padStart(6,'0');
+  ui.time.textContent=formatTime(elapsed);
+  ui.best.textContent=best.toString().padStart(6,'0');
+  ui.speed.textContent=Math.round(speed*220);
+  ui.gear.textContent=speed<.04?'N':input.brake?'R':speed<.35?'1':speed<.65?'2':'3';
+}
+function render(){
+  ctx.save();
+  if(shake>0)ctx.translate(rand(-8,8)*shake,rand(-5,5)*shake);
+  drawBackground();drawRoad();drawObjects();
+  const road=roadAt(H*.88),px=road.center+playerX*road.half*.58;
+  drawCar(px,H*.88,1.18,'#18bddd',true);
+  drawParticles(0.016);
+  if(flash>0){ctx.fillStyle='rgba(255,40,40,'+(flash*.35)+')';ctx.fillRect(0,0,W,H);}
+  ctx.restore();
+}
+function loop(now){
+  const dt=Math.min(.04,(now-last)/1000||0);last=now;
+  update(dt);render();raf=requestAnimationFrame(loop);
+}
+function startGame(){
+  elapsed=0;score=0;speed=0;playerX=0;steer=0;roadOffset=0;spawnClock=0;shake=0;flash=0;objects=[];particles=[];
+  Object.keys(input).forEach(k=>input[k]=false);
+  state='playing';ui.start.classList.add('hidden');ui.over.classList.add('hidden');updateHud();
+}
+$('playBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+const keyMap={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'gas',w:'gas',W:'gas',ArrowDown:'brake',s:'brake',S:'brake', ' ':'brake'};
+window.addEventListener('keydown',e=>{
+  const k=keyMap[e.key];if(k){e.preventDefault();input[k]=true;}
+  if(e.key==='Enter'&&(state==='menu'||state==='over'))startGame();
+});
+window.addEventListener('keyup',e=>{const k=keyMap[e.key];if(k){e.preventDefault();input[k]=false;}});
+window.addEventListener('blur',()=>Object.keys(input).forEach(k=>input[k]=false));
+document.querySelectorAll('[data-control]').forEach(btn=>{
+  const key=btn.dataset.control;
+  const down=e=>{e.preventDefault();input[key]=true;btn.classList.add('active');if(btn.setPointerCapture&&e.pointerId!==undefined)btn.setPointerCapture(e.pointerId);};
+  const up=e=>{e.preventDefault();input[key]=false;btn.classList.remove('active');};
+  btn.addEventListener('pointerdown',down);
+  btn.addEventListener('pointerup',up);
+  btn.addEventListener('pointercancel',up);
+  btn.addEventListener('lostpointercapture',up);
+});
+best=Math.max(0,best);updateHud();
+last=performance.now();raf=requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
