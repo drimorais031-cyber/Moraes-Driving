@@ -82,7 +82,7 @@ for(let i=0;i<180;i++){const f=frameAt(i/180),f2=frameAt((i+.48)/180);for(const 
 for(let i=0;i<240;i++){const f=frameAt(i/240);for(const s of [-1,1]){const pos=f.p.clone().addScaledVector(f.right,s*13);const rail=new THREE.Mesh(new THREE.BoxGeometry(.35,.75,3.4),barrier);rail.position.set(pos.x,.95,pos.z);rail.rotation.y=Math.atan2(f.tan.x,f.tan.z);rail.castShadow=true;scene.add(rail);if(i%3===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.3,.22),dark);post.position.set(pos.x,.68,pos.z);scene.add(post)}}}
 // Modelos com dimensões visuais e desempenho próprios. Potências aproximadas de versões de rua.
 const carModels={
- onix:{name:"Chevrolet Onix 1.4 LT",power:106,maxKmh:190,accel:.62,grip:1.0,width:1.0,height:1.0,length:1.0,handling:"Normal",color:0x10bddd},
+ onix:{name:"Chevrolet Onix 1.4 LT",power:106,maxKmh:190,accel:.62,grip:1.0,width:1.0,height:1.0,length:1.0,handling:"Normal",color:0xf0f0eb},
  golf:{name:"Volkswagen Golf GTI",power:230,maxKmh:250,accel:.76,grip:1.08,width:1.02,height:.96,length:1.04,handling:"Esportiva",color:0xe33d32},
  lancer:{name:"Mitsubishi Lancer Evolution X",power:295,maxKmh:270,accel:.84,grip:1.18,width:1.04,height:.98,length:1.08,handling:"Tração integral",color:0xeeeeee},
  porsche:{name:"Porsche 911 Carrera",power:385,maxKmh:295,accel:.94,grip:1.13,width:1.0,height:.88,length:1.12,handling:"Esportiva precisa",color:0xf0c33e}
@@ -117,7 +117,12 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  }
  // Silhuetas distintas: hatch compacto, hot hatch, sedã largo e cupê baixo.
  const isCoupe=profile===carModels.porsche,isSedan=profile===carModels.lancer;
- const bodySections=isCoupe?
+ const isOnix=profile===carModels.onix;
+ const bodySections=isOnix?
+  // Proporções do Onix hatch de primeira geração: traseira curta e alta,
+  // capô baixo, para-lamas marcados e cintura ascendente até a coluna C.
+  [[-2.12,.70,.48,.79],[-1.98,.91,.43,.98],[-1.55,1.00,.42,1.06],[-.95,1.035,.42,1.09],[.78,1.035,.43,1.055],[1.48,.96,.46,.98],[1.92,.80,.50,.83],[2.08,.70,.54,.75]]:
+  isCoupe?
   [[-2.12,.70,.48,.79],[-1.88,.94,.43,.98],[-1.25,1.02,.42,1.05],[.65,1.02,.43,1.02],[1.55,.92,.46,.91],[2.02,.73,.51,.76]]:
   isSedan?
   [[-2.15,.73,.48,.78],[-1.92,.96,.43,.98],[-1.15,1.04,.42,1.08],[.85,1.04,.43,1.04],[1.72,.96,.46,.98],[2.12,.76,.52,.78]]:
@@ -127,7 +132,7 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  const hood= new THREE.Mesh(new THREE.BoxGeometry(1.55,.055,1.02),paint);hood.position.set(0,1.075,1.15);hood.rotation.x=-.035;root.add(hood);
  const rearDeck=new THREE.Mesh(new THREE.BoxGeometry(1.62,.07,.62),paint);rearDeck.position.set(0,1.02,-1.62);root.add(rearDeck);
  // Cabine afunilada, com teto menor que a base e para-brisas inclinados.
- const cabinFront=isCoupe?.72:.83,cabinRear=isCoupe?-.98:-1.15,roofFront=isCoupe?.40:.38,roofRear=isCoupe?-.82:-.78;
+ const cabinFront=isCoupe?.72:(isOnix?.82:.83),cabinRear=isCoupe?-.98:(isOnix?-1.30:-1.15),roofFront=isCoupe?.40:(isOnix?.34:.38),roofRear=isCoupe?-.82:(isOnix?-.96:-.78);
  sectionMesh([[cabinRear,.80,1.00,1.10],[cabinRear+.16,.78,1.00,1.53],[roofRear,.65,1.48,1.65],[roofFront,.65,1.48,1.65],[cabinFront,.82,1.00,1.12]],paint);
  // Vidros laterais em painéis trapezoidais individuais.
  function panel(points,material){
@@ -164,6 +169,39 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.33,16),trim);hub.rotation.z=Math.PI/2;hub.position.set(x+outer*.02,.48,z);root.add(hub);
   for(let k=0;k<5;k++){const a=k*Math.PI*2/5,spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.22,.035),rimMat);spoke.position.set(x+outer*.17,.48+Math.sin(a)*.17,z+Math.cos(a)*.17);spoke.rotation.x=-a;root.add(spoke)}
   const arch=new THREE.Mesh(new THREE.TorusGeometry(.48,.075,8,24,Math.PI),paint);arch.rotation.z=Math.PI;arch.position.set(x,.49,z);root.add(arch);
+ }
+ // Identidade visual específica do Chevrolet Onix LT hatch (primeira geração).
+ // Grade superior estreita com moldura cromada e grade inferior trapezoidal.
+ if(isOnix){
+  const chrome=mat(0xc8cdd0,.24,.82),blackMesh=mat(0x101418,.48,.22),bowtieMat=new THREE.MeshStandardMaterial({color:0xc5a64a,metalness:.82,roughness:.2});
+  const upperFrame=new THREE.Mesh(new THREE.BoxGeometry(1.34,.19,.10),chrome);upperFrame.position.set(0,.835,2.105);root.add(upperFrame);
+  const upperGrille=new THREE.Mesh(new THREE.BoxGeometry(1.19,.105,.115),blackMesh);upperGrille.position.set(0,.835,2.165);root.add(upperGrille);
+  const lowerGrille=new THREE.Mesh(new THREE.BoxGeometry(1.16,.30,.10),blackMesh);lowerGrille.position.set(0,.635,2.115);root.add(lowerGrille);
+  // Gravata Chevrolet em relevo no centro da grade.
+  const bowtieShape=new THREE.Shape();bowtieShape.moveTo(-.23,.045);bowtieShape.lineTo(-.12,.105);bowtieShape.lineTo(.12,.105);bowtieShape.lineTo(.23,.045);bowtieShape.lineTo(.17,-.045);bowtieShape.lineTo(-.17,-.045);bowtieShape.close();
+  const bowtie=new THREE.Mesh(new THREE.ShapeGeometry(bowtieShape),bowtieMat);bowtie.position.set(0,.84,2.235);root.add(bowtie);
+  // Faróis afilados, apontando para os para-lamas, no desenho do Onix.
+  for(const side of [-1,1]){
+   const lampShape=new THREE.Shape();lampShape.moveTo(0,0);lampShape.lineTo(.53,.10);lampShape.lineTo(.48,-.055);lampShape.lineTo(.08,-.12);lampShape.close();
+   const lamp=new THREE.Mesh(new THREE.ShapeGeometry(lampShape),lampMat);lamp.position.set(side*.42,.91,2.105);lamp.rotation.z=side===1?-.06:Math.PI+.06;root.add(lamp);
+   const fog=new THREE.Mesh(new THREE.CircleGeometry(.105,14),lampMat);fog.position.set(side*.73,.59,2.17);root.add(fog);
+   // Maçanetas, frisos laterais e coluna C característica do hatch.
+   const handle=new THREE.Mesh(new THREE.BoxGeometry(.25,.055,.045),chrome);handle.position.set(side*1.025,.91,-.12);root.add(handle);
+   const sideMoulding=new THREE.Mesh(new THREE.BoxGeometry(.035,.075,1.45),trim);sideMoulding.position.set(side*1.025,.68,-.12);root.add(sideMoulding);
+   // Lanternas traseiras altas e verticais, visíveis nos cantos do porta-malas.
+   const tailOuter=new THREE.Mesh(new THREE.BoxGeometry(.18,.43,.12),tailMat);tailOuter.position.set(side*.87,.91,-2.105);tailOuter.rotation.z=side*-.12;root.add(tailOuter);
+   const tailWhite=new THREE.Mesh(new THREE.BoxGeometry(.10,.13,.125),lampMat);tailWhite.position.set(side*.88,.82,-2.17);root.add(tailWhite);
+  }
+  // Para-brisa traseiro e limpador do vidro da tampa.
+  const rearWiper=new THREE.Mesh(new THREE.BoxGeometry(.58,.025,.035),trim);rearWiper.position.set(0,1.48,-1.02);rearWiper.rotation.x=.12;root.add(rearWiper);
+  const roofAntenna=new THREE.Mesh(new THREE.ConeGeometry(.045,.20,8),trim);roofAntenna.position.set(0,1.69,-.88);root.add(roofAntenna);
+  // Vincos discretos no capô, evitando o aspecto de uma caixa lisa.
+  for(const side of [-1,1]){
+   const crease=new THREE.Mesh(new THREE.BoxGeometry(.025,.018,1.10),chrome);crease.position.set(side*.48,1.105,1.30);crease.rotation.x=-.025;root.add(crease);
+  }
+  // Emblema e placa traseira.
+  const rearBadge=new THREE.Mesh(new THREE.CircleGeometry(.105,16),bowtieMat);rearBadge.position.set(0,.91,-2.13);root.add(rearBadge);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.58,.16,.035),mat(0xe5e8e9,.7));plate.position.set(0,.68,-2.17);root.add(plate);
  }
  // Aerofólio discreto nos modelos de pista, sem a aparência de bloco.
  if(profile!==carModels.onix){
