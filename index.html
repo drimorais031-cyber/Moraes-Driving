@@ -10,8 +10,18 @@
 #hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font-weight:1000;letter-spacing:2px;text-shadow:0 2px 8px #000}.brand b{color:#42e7ff}.stats{display:flex;gap:7px}.box{background:#071522c9;border:1px solid #ffffff30;border-radius:11px;padding:7px 11px;min-width:66px;text-align:right;backdrop-filter:blur(7px)}.box small{display:block;color:#a9c1d1;font-size:9px;letter-spacing:1px}.box strong{font-size:19px;font-variant-numeric:tabular-nums}
 #trackMap{position:fixed;right:14px;top:78px;width:132px;height:92px;border:1px solid #ffffff45;border-radius:10px;background:#071522cf;z-index:2;pointer-events:none}
 #speedbox{position:fixed;left:14px;top:78px;bottom:auto;background:#071522d9;border:1px solid #ffffff35;border-radius:14px;padding:8px 14px;pointer-events:none}#speed{font-size:38px;font-weight:1000}#speedbox small{display:block;color:#a9c1d1;font-size:10px;letter-spacing:2px}
-#controls{position:fixed;bottom:15px;left:14px;right:14px;display:flex;justify-content:space-between;gap:9px;align-items:flex-end}.pad{display:flex;gap:8px}.ctrl{width:clamp(55px,14vw,72px);height:clamp(55px,14vw,72px);border-radius:17px;border:1px solid #ffffff55;background:#071522c9;color:white;font-size:24px;font-weight:900;touch-action:none;user-select:none}.ctrl.gas{height:clamp(68px,17vw,88px);background:#087e9dcc;border-color:#56eaff;color:white;font-size:12px}.ctrl.brake{font-size:12px;color:#ffc66b}.ctrl.active{background:#22cde8;color:#00121b}
+#controls{position:fixed;bottom:15px;left:14px;right:14px;display:flex;justify-content:space-between;gap:9px;align-items:flex-end}.pad{display:flex;gap:8px}.ctrl{width:clamp(55px,14vw,72px);height:clamp(55px,14vw,72px);border-radius:17px;border:1px solid #ffffff55;background:#071522c9;color:white;font-size:24px;font-weight:900;touch-action:none;user-select:none}.ctrl.gas{height:clamp(68px,17vw,88px);background:#087e9dcc;border-color:#56eaff;color:white;font-size:12px}.ctrl.brake{font-size:12px;color:#ffc66b}.ctrl.handbrake{font-size:11px;color:#ff9d73;border-color:#ff9d7366}.ctrl.active{background:#22cde8;color:#00121b}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:#020812a8;padding:18px}.panel{width:min(430px,95vw);padding:28px 24px;border:1px solid #ffffff30;border-radius:22px;background:linear-gradient(145deg,#142a3aF5,#06111df5);text-align:center;box-shadow:0 20px 70px #000b}.eyebrow{color:#4deaff;font-size:11px;letter-spacing:3px;font-weight:900}h1{font-size:clamp(34px,9vw,54px);line-height:.95;margin:12px 0}h1 span{color:#4deaff}.panel p{color:#b8cbd7;font-size:14px;line-height:1.5}.primary{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(90deg,#1cc8e5,#74f0ff);color:#00121b;font-size:15px;font-weight:1000;letter-spacing:1px}.hint{font-size:11px!important;color:#91a7b8!important}.car-picker{margin:16px 0;text-align:left}.car-picker label{display:block;color:#4deaff;font-size:10px;font-weight:900;letter-spacing:1.5px;margin-bottom:7px}.car-picker select{width:100%;padding:13px;border-radius:10px;border:1px solid #ffffff45;background:#0b1c2a;color:#fff;font-size:14px;font-weight:700}.car-specs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}.car-specs div{background:#ffffff0d;border:1px solid #ffffff20;border-radius:9px;padding:9px 6px;text-align:center}.car-specs small{display:block;color:#9db6c5;font-size:8px;letter-spacing:.6px}.car-specs strong{display:block;margin-top:5px;font-size:12px;color:#fff}
+
+#pauseBtn{position:fixed;right:14px;top:180px;z-index:5;padding:10px 14px;border-radius:11px;border:1px solid #ffffff55;background:#071522e8;color:#fff;font-weight:900;letter-spacing:1px;display:none}
+#raceSignal{position:fixed;top:17%;left:50%;transform:translateX(-50%);z-index:6;padding:12px 18px;border:1px solid #ffffff35;border-radius:15px;background:#071522e8;text-align:center;pointer-events:none}
+#raceSignal strong{display:block;font-size:11px;letter-spacing:2px;margin-bottom:9px;color:#dceaf2}
+.signalLights{display:flex;gap:9px;justify-content:center}
+.signalLights i{display:block;width:22px;height:22px;border-radius:50%;background:#291014;border:2px solid #73333b;box-shadow:inset 0 0 7px #000}
+.signalLights i.on{background:#ff2020;border-color:#ff8b8b;box-shadow:0 0 13px #ff2020}
+.signalLights i.green{background:#20ee77;border-color:#aaffc9;box-shadow:0 0 14px #20ee77}
+#finishFlag{font-size:54px;margin:4px 0 10px}
+#pause .secondary{width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff55;border-radius:12px;background:#142b3b;color:#fff;font-weight:900}
 .hidden{display:none!important}
 @media(min-width:850px){#controls{left:25px;right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
 </style>
@@ -20,9 +30,12 @@
 <div id="hud"><div class="brand">MORAES <b>DRIVING</b><div style="font-size:10px;color:#a9c1d1;letter-spacing:2px">AUTÓDROMO • 3D</div></div><div class="stats"><div class="box"><small>VOLTA</small><strong id="lap">1</strong></div><div class="box"><small>TEMPO</small><strong id="time">00:00</strong></div></div></div>
 <canvas id="trackMap" width="300" height="210" aria-label="Mapa do autódromo"></canvas>
 <div id="speedbox"><span id="speed">0</span><small>KM/H</small></div>
-<div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
+<div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl handbrake" data-k="handbrake">FREIO<br>DE MÃO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
+<button id="pauseBtn" type="button">Ⅱ PAUSAR</button>
+<div id="raceSignal" class="hidden"><strong>LARGADA • MORAES DRIVING</strong><div class="signalLights"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Escolha seu carro. Cada modelo tem potência, velocidade final e comportamento próprios.</p><div class="car-picker"><label for="carSelect">MODELO DO CARRO</label><select id="carSelect"><option value="onix">Chevrolet Onix 1.4 LT</option><option value="golf">Volkswagen Golf GTI</option><option value="lancer">Mitsubishi Lancer Evolution X</option><option value="porsche">Porsche 911 Carrera</option></select><div class="car-specs"><div><small>POTÊNCIA</small><strong id="carPower">106 cv</strong></div><div><small>VELOCIDADE MÁX.</small><strong id="carMax">190 km/h</strong></div><div><small>TRAÇÃO / CURVAS</small><strong id="carGrip">Normal</strong></div></div></div><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
-<div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
+<div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><button class="secondary" id="returnMenu">VOLTAR AO MENU INICIAL</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
+<div class="overlay hidden" id="finish"><div class="panel"><div id="finishFlag">🏁</div><div class="eyebrow">FIM DE CORRIDA</div><h1 id="finishTitle">CHEGADA!</h1><p id="finishText">Resultado da corrida.</p><button class="primary" id="finishMenu">VOLTAR AO MENU INICIAL</button></div></div>
 <script>
 window.__mdStarted = false;
 const mdStartButton = document.getElementById('play');
@@ -262,7 +275,7 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  root.userData.wheels=wheels;return root;
 }
 let player=makeCar(selectedModel.color,selectedModel);scene.add(player);
-const rivals=[];const rivalProfiles=[carModels.golf,carModels.lancer,carModels.porsche,carModels.onix,carModels.golf];const rivalPaints=[0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e];for(let i=0;i<5;i++){const car=makeCar(rivalPaints[i],rivalProfiles[i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
+const rivals=[];const rivalProfiles=[carModels.golf,carModels.lancer,carModels.porsche,carModels.onix,carModels.golf];const rivalPaints=[0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e];for(let i=0;i<5;i++){const car=makeCar(rivalPaints[i],rivalProfiles[i]);scene.add(car);const t=.985-i*.006;const lane=(i%2?1:-1)*3.0;const pace=.019+(i%5)*.0013;rivals.push({mesh:car,t,lane,speed:pace,baseSpeed:pace,laps:0,armed:false,finished:false});}
 // Paisagismo reforçado: espécies bem diferentes e vegetação próxima à pista para aparecer durante a corrida.
 const treeTrunk=mat(0x59412b),leafDark=mat(0x17472e),leafGreen=mat(0x347a3e),leafLight=mat(0x679447),palmLeaf=mat(0x2f7546),bark=mat(0x765238);
 const shrubMats=[mat(0x285c32),mat(0x39733b),mat(0x557f3c),mat(0x7a9348)];
@@ -384,27 +397,36 @@ function drawTrackMap(){
 }
 drawTrackMap();
 function rand(a,b){return a+Math.random()*(b-a)}
-let running=false,paused=false,gas=false,brake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,lapIndex=0,offRoad=false;
+let running=false,paused=false,gas=false,brake=false,handbrake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,driftAngle=0,lapIndex=0,offRoad=false,raceReady=false,countdownElapsed=0,playerFinished=false;
 const keys={};
-function reset(){window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent='LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;lap=1;lapIndex=0;elapsed=0;gas=brake=left=right=false;const f=frameAt(0);heading=Math.atan2(f.tan.x,f.tan.z);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;$('start').classList.add('hidden');$('pause').classList.add('hidden')}
+function reset(){window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent='LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;driftAngle=0;lap=1;lapIndex=0;elapsed=0;countdownElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(0);heading=Math.atan2(f.tan.x,f.tan.z);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;rivals.forEach((r,i)=>{r.t=.985-i*.006;r.laps=0;r.armed=false;r.finished=false;r.mesh.position.copy(frameAt(r.t).p).addScaledVector(frameAt(r.t).right,r.lane);r.mesh.rotation.y=Math.atan2(frameAt(r.t).tan.x,frameAt(r.t).tan.z)});$('start').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.remove('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');$('raceSignal').querySelectorAll('.signalLights i').forEach(x=>x.className='');$('lap').textContent='1';$('time').textContent='00:00'}
 function placeCar(){player.position.y=0;player.rotation.y=heading}
 function nearestTrack(){let best=Infinity,bestT=progress,bestFrame=null;for(let i=0;i<360;i++){const t=i/360,f=frameAt(t),d=player.position.distanceToSquared(f.p);if(d<best){best=d;bestT=t;bestFrame=f}}return {t:bestT,frame:bestFrame}}
-function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*220)+' km/h.'}
+function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*220)+' km/h.';if(paused){gas=brake=handbrake=left=right=false;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('active'))}}
+function returnToMenu(){running=false;paused=false;speed=0;gas=brake=handbrake=left=right=false;$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='none';$('start').classList.remove('hidden');$('speed').textContent='0'}
+function finishRace(won){if(playerFinished)return;playerFinished=true;running=false;paused=false;speed=0;$('pause').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='none';$('finishTitle').textContent=won?'VOCÊ VENCEU!':'FIM DE CORRIDA';$('finishText').textContent=won?'Você completou as 3 voltas antes dos rivais. Tempo: '+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0')+'.':'Um rival cruzou a linha de chegada primeiro. Tente novamente e ataque nas curvas!';$('finish').classList.remove('hidden')}
 $('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
+$('pauseBtn').addEventListener('click',pauseGame);
+$('returnMenu').addEventListener('click',returnToMenu);
+$('finishMenu').addEventListener('click',returnToMenu);
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape')pauseGame()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{gas=brake=left=right=false;Object.keys(keys).forEach(k=>keys[k]=false)});
-document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();({gas:()=>gas=true,brake:()=>brake=true,left:()=>left=true,right:()=>right=true})[k]();b.classList.add('active');if(b.setPointerCapture&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId)};const off=e=>{e.preventDefault();({gas:()=>gas=false,brake:()=>brake=false,left:()=>left=false,right:()=>right=false})[k]();b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
-function update(dt){if(!running||paused)return;elapsed+=dt;
-const throttle=gas||keys.w||keys.arrowup,stop=brake||keys.s||keys.arrowdown;
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();({gas:()=>gas=true,brake:()=>brake=true,handbrake:()=>handbrake=true,left:()=>left=true,right:()=>right=true})[k]();b.classList.add('active');if(b.setPointerCapture&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId)};const off=e=>{e.preventDefault();({gas:()=>gas=false,brake:()=>brake=false,handbrake:()=>handbrake=false,left:()=>left=false,right:()=>right=false})[k]();b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
+function update(dt){if(!running||paused)return;
+if(!raceReady){countdownElapsed+=dt;const lights=$('raceSignal').querySelectorAll('.signalLights i');lights.forEach((light,i)=>{light.className=countdownElapsed>=i+1?'on':''});if(countdownElapsed>=5.7)lights.forEach(light=>light.className='');if(countdownElapsed>=5.7&&countdownElapsed<6.4){lights.forEach(light=>light.className='green')};if(countdownElapsed>=6.4){raceReady=true;$('raceSignal').classList.add('hidden')}else return}
+elapsed+=dt;
+const throttle=gas||keys.w||keys.arrowup,stop=brake||keys.s||keys.arrowdown,handbrakeActive=handbrake||keys[' '];
 const steerInput=(left||keys.a||keys.arrowleft?-1:0)+(right||keys.d||keys.arrowright?1:0);
 // Motor só entrega potência quando o acelerador está pressionado.
-const acceleration=selectedModel.accel,drag=.035+speed*speed*.12,braking=stop?1.65:0;
-speed=THREE.MathUtils.clamp(speed+(throttle?acceleration:0)*dt-drag*dt-braking*dt,0,selectedModel.maxKmh/220);
+const acceleration=selectedModel.accel,drag=.035+speed*speed*.12,braking=stop?1.65:0,handbrakeDrag=handbrakeActive?(.48+speed*.22):0;
+speed=THREE.MathUtils.clamp(speed+(throttle?acceleration:0)*dt-drag*dt-braking*dt-handbrakeDrag*dt,0,selectedModel.maxKmh/220);
 steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
 // Direção altera o rumo real do carro. A pista não gira o carro automaticamente.
 const steeringAuthority=(.22+Math.min(speed,1)*1.05)*selectedModel.grip;
-heading-=steer*steeringAuthority*dt*(speed>.025?1:0);
-const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+heading-=steer*steeringAuthority*dt*(speed>.025?1:0)*(handbrakeActive?1.75:1);
+const driftTarget=handbrakeActive&&speed>.12?steerInput*Math.min(.82,.28+speed*.48):0;
+driftAngle=THREE.MathUtils.damp(driftAngle,driftTarget,handbrakeActive?2.4:1.25,dt);
+const forward=new THREE.Vector3(Math.sin(heading+driftAngle),0,Math.cos(heading+driftAngle));
 const oldPosition=player.position.clone();
 player.position.addScaledVector(forward,speed*43*dt);
 placeCar();
@@ -433,20 +455,26 @@ if(Math.abs(lateral)>wallLimit){
 }else if(Math.abs(lateral)>roadWidth*.5-1.2){
  speed=Math.max(0,speed-.34*dt);
 }
-// Rivais percorrem o circuito e têm colisão física simples com o jogador.
+// Rivais competem por posição, aceleram quando ficam atrás e completam as mesmas 3 voltas.
 for(const r of rivals){
-r.t=(r.t+r.speed*dt*(.55+speed*.3))%1;
-const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);
-r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z);
-r.mesh.userData.wheels.forEach(w=>w.rotation.x-=r.speed*dt*24);
-const delta=player.position.clone().sub(r.mesh.position);delta.y=0;const dist=delta.length();
-if(dist<3.35){const normal=dist>.001?delta.normalize():new THREE.Vector3(1,0,0);player.position.addScaledVector(normal,(3.35-dist)+.12);speed=Math.min(speed,.28);heading+=steer*.08;r.mesh.position.addScaledVector(normal,-.12)}
+ const playerRacePosition=(lap-1)+progress,rivalRacePosition=r.laps+r.t,gap=playerRacePosition-rivalRacePosition;
+ r.speed=THREE.MathUtils.clamp(r.baseSpeed+(gap>.08?.002:gap<-.08?-.001:0),.016,.027);
+ const oldT=r.t;r.t=(r.t+r.speed*dt)%1;
+ if(r.t>.12)r.armed=true;
+ if(r.armed&&oldT>.98&&r.t<.02)r.laps++;
+ if(r.laps>=3)r.finished=true;
+ const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);
+ r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z);
+ r.mesh.userData.wheels.forEach(w=>w.rotation.x-=r.speed*dt*180);
+ const delta=player.position.clone().sub(r.mesh.position);delta.y=0;const dist=delta.length();
+ if(dist<3.35){const normal=dist>.001?delta.normalize():new THREE.Vector3(1,0,0);player.position.addScaledVector(normal,(3.35-dist)+.12);speed=Math.min(speed,.28);heading+=steer*.08;r.mesh.position.addScaledVector(normal,-.12)}
 }
+if(rivals.some(r=>r.finished)){finishRace(false);return}
 player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*34);
 // Patos deslizam suavemente pela água e balançam como se estivessem nadando.
 for(const d of ducks){d.mesh.position.y=-.02+Math.sin(elapsed*1.7+d.phase)*.045;d.mesh.rotation.y=d.phase+Math.sin(elapsed*.35+d.phase)*.12;}
 // Atualiza volta apenas quando cruza a linha de chegada no sentido correto.
-const idx=Math.floor(progress*360);if(lapIndex>330&&idx<30&&speed>.04)lap++;lapIndex=idx;
+const idx=Math.floor(progress*360);if(lapIndex>330&&idx<30&&speed>.04){if(lap>=3){finishRace(true);return}else lap++}lapIndex=idx;
 const lookForward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
 const target=player.position.clone().add(new THREE.Vector3(0,1.7,0));
 const desired=player.position.clone().addScaledVector(lookForward,-12.8).add(new THREE.Vector3(0,5.4,0));
@@ -459,6 +487,6 @@ $('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(
 }
 function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);if(!running){const f=frameAt(0);camera.position.lerp(new THREE.Vector3(f.p.x+10,11,f.p.z-18),.01);camera.lookAt(f.p.x,0,f.p.z)}renderer.render(scene,camera);requestAnimationFrame(animate)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-const f0=frameAt(0);heading=Math.atan2(f0.tan.x,f0.tan.z);player.position.set(f0.p.x,0,f0.p.z);player.rotation.y=heading;camera.position.set(f0.p.x+10,11,f0.p.z-18);camera.lookAt(f0.p.x,0,f0.p.z);requestAnimationFrame(animate);
+const f0=frameAt(0);heading=Math.atan2(f0.tan.x,f0.tan.z);player.position.set(f0.p.x,0,f0.p.z);player.rotation.y=heading;rivals.forEach(r=>{const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});camera.position.set(f0.p.x+10,11,f0.p.z-18);camera.lookAt(f0.p.x,0,f0.p.z);requestAnimationFrame(animate);
 </script>
 </body></html>
