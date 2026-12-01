@@ -90,7 +90,7 @@ const player=makeCar(0x10bddd);scene.add(player);
 const rivals=[];for(let i=0;i<5;i++){const car=makeCar([0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e][i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
 // Árvores posicionadas somente fora das barreiras, deixando o asfalto e a área de escape livres.
 const treeTrunk=mat(0x59412b),treeLeafA=mat(0x28603b),treeLeafB=mat(0x3c7040);
-for(let i=0;i<112;i++){
+for(let i=0;i<240;i++){
  const t=i/112,f=frameAt(t),side=i%2?1:-1,dist=rand(29,58);
  const p=f.p.clone().addScaledVector(f.right,side*dist);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,3.2,7),treeTrunk);
@@ -98,6 +98,32 @@ for(let i=0;i<112;i++){
  const crown=new THREE.Mesh(new THREE.ConeGeometry(rand(2.5,4.2),rand(6,9),7),i%3?treeLeafA:treeLeafB);
  crown.position.set(p.x,6.2,p.z);crown.castShadow=true;scene.add(crown);
 }
+// Lago ornamental no centro do autódromo, dentro do anel do circuito e longe do asfalto.
+const shoreMat=mat(0x9a966d,.95),waterMat=new THREE.MeshPhysicalMaterial({color:0x238da5,roughness:.22,metalness:.12,clearcoat:1,clearcoatRoughness:.12});
+const shore=new THREE.Mesh(new THREE.CircleGeometry(1,72),shoreMat);
+shore.rotation.x=-Math.PI/2;shore.scale.set(33,20,1);shore.position.set(0,-.29,0);shore.receiveShadow=true;scene.add(shore);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(1,72),waterMat);
+lake.rotation.x=-Math.PI/2;lake.scale.set(29,17,1);lake.position.set(0,-.235,0);lake.receiveShadow=true;scene.add(lake);
+// Pequenos juncos na margem para dar acabamento natural ao lago.
+const reedMat=mat(0x668044);
+for(let i=0;i<52;i++){
+ const a=i/52*Math.PI*2,rx=30.2,rz=17.9,x=Math.cos(a)*rx,z=Math.sin(a)*rz;
+ const reed=new THREE.Mesh(new THREE.ConeGeometry(.12,1.15,5),reedMat);
+ reed.position.set(x,.12,z);reed.rotation.z=(Math.sin(a)*.18);scene.add(reed);
+}
+// Patos estilizados em 3D, com corpo, pescoço, cabeça e bico.
+const ducks=[];
+function makeDuck(x,z,phase){
+ const duck=new THREE.Group(),feather=mat(0xf0eee0,.72),wingMat=mat(0x8b6540,.85),beakMat=mat(0xe6a52c,.55),eyeMat=mat(0x111820,.4);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),feather);body.scale.set(.72,.38,1.05);body.position.y=.2;duck.add(body);
+ const wing=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),wingMat);wing.scale.set(.48,.18,.66);wing.position.set(.12,.43,-.05);duck.add(wing);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,.62,9),feather);neck.position.set(0,.62,.62);neck.rotation.x=-.28;duck.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),feather);head.position.set(0,.91,.82);duck.add(head);
+ const beak=new THREE.Mesh(new THREE.ConeGeometry(.13,.36,8),beakMat);beak.rotation.x=Math.PI/2;beak.position.set(0,.87,1.12);duck.add(beak);
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eyeMat);eye.position.set(.22,.98,.88);duck.add(eye);
+ duck.position.set(x,-.02,z);duck.rotation.y=phase;scene.add(duck);ducks.push({mesh:duck,phase,x,z});
+}
+[[-12,-5],[-5,6],[5,-7],[13,4],[0,1]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
 // Túnel de concreto atravessando uma das retas superiores. A faixa de rodagem permanece livre.
 function makeStraightTunnel(t0,t1){
  const concrete=mat(0x737d82,.9),inside=mat(0x343e45,.95),count=18;
@@ -190,6 +216,8 @@ const delta=player.position.clone().sub(r.mesh.position);delta.y=0;const dist=de
 if(dist<3.35){const normal=dist>.001?delta.normalize():new THREE.Vector3(1,0,0);player.position.addScaledVector(normal,(3.35-dist)+.12);speed=Math.min(speed,.28);heading+=steer*.08;r.mesh.position.addScaledVector(normal,-.12)}
 }
 player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*34);
+// Patos deslizam suavemente pela água e balançam como se estivessem nadando.
+for(const d of ducks){d.mesh.position.y=-.02+Math.sin(elapsed*1.7+d.phase)*.045;d.mesh.rotation.y=d.phase+Math.sin(elapsed*.35+d.phase)*.12;}
 // Atualiza volta apenas quando cruza a linha de chegada no sentido correto.
 const idx=Math.floor(progress*360);if(lapIndex>330&&idx<30&&speed>.04)lap++;lapIndex=idx;
 const lookForward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
