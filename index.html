@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111b;color:#fff;font-family:Arial,system-ui,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font-weight:1000;letter-spacing:2px;text-shadow:0 2px 8px #000}.brand b{color:#42e7ff}.stats{display:flex;gap:7px}.box{background:#071522c9;border:1px solid #ffffff30;border-radius:11px;padding:7px 11px;min-width:66px;text-align:right;backdrop-filter:blur(7px)}.box small{display:block;color:#a9c1d1;font-size:9px;letter-spacing:1px}.box strong{font-size:19px;font-variant-numeric:tabular-nums}
-#speedbox{position:fixed;left:14px;bottom:15px;background:#071522d9;border:1px solid #ffffff35;border-radius:14px;padding:8px 14px;pointer-events:none}#speed{font-size:38px;font-weight:1000}#speedbox small{display:block;color:#a9c1d1;font-size:10px;letter-spacing:2px}
+#trackMap{position:fixed;right:14px;top:78px;width:132px;height:92px;border:1px solid #ffffff45;border-radius:10px;background:#071522cf;z-index:2;pointer-events:none}\n#speedbox{position:fixed;left:14px;bottom:15px;background:#071522d9;border:1px solid #ffffff35;border-radius:14px;padding:8px 14px;pointer-events:none}#speed{font-size:38px;font-weight:1000}#speedbox small{display:block;color:#a9c1d1;font-size:10px;letter-spacing:2px}
 #controls{position:fixed;bottom:15px;right:14px;display:flex;gap:9px;align-items:flex-end}.pad{display:flex;gap:8px}.ctrl{width:clamp(55px,14vw,72px);height:clamp(55px,14vw,72px);border-radius:17px;border:1px solid #ffffff55;background:#071522c9;color:white;font-size:24px;font-weight:900;touch-action:none;user-select:none}.ctrl.gas{height:clamp(68px,17vw,88px);background:#087e9dcc;border-color:#56eaff;color:white;font-size:12px}.ctrl.brake{font-size:12px;color:#ffc66b}.ctrl.active{background:#22cde8;color:#00121b}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:#020812a8;padding:18px}.panel{width:min(430px,95vw);padding:28px 24px;border:1px solid #ffffff30;border-radius:22px;background:linear-gradient(145deg,#142a3aF5,#06111df5);text-align:center;box-shadow:0 20px 70px #000b}.eyebrow{color:#4deaff;font-size:11px;letter-spacing:3px;font-weight:900}h1{font-size:clamp(34px,9vw,54px);line-height:.95;margin:12px 0}h1 span{color:#4deaff}.panel p{color:#b8cbd7;font-size:14px;line-height:1.5}.primary{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(90deg,#1cc8e5,#74f0ff);color:#00121b;font-size:15px;font-weight:1000;letter-spacing:1px}.hint{font-size:11px!important;color:#91a7b8!important}
 .hidden{display:none!important}
@@ -17,7 +17,7 @@
 </head>
 <body>
 <div id="hud"><div class="brand">MORAES <b>DRIVING</b><div style="font-size:10px;color:#a9c1d1;letter-spacing:2px">AUTÓDROMO • 3D</div></div><div class="stats"><div class="box"><small>VOLTA</small><strong id="lap">1</strong></div><div class="box"><small>TEMPO</small><strong id="time">00:00</strong></div></div></div>
-<div id="speedbox"><span id="speed">0</span><small>KM/H</small></div>
+<canvas id="trackMap" width="300" height="210" aria-label="Mapa do autódromo"></canvas>\n<div id="speedbox"><span id="speed">0</span><small>KM/H</small></div>
 <div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
 <div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Autódromo em circuito fechado, carro 3D, curvas, zebras, boxes, túnel, ponte e paisagem. O motor começa desligado: acelere para sair.</p><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
 <div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
@@ -57,16 +57,15 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWid
 scene.add(new THREE.HemisphereLight(0xd8efff,0x42533c,2));
 const sun=new THREE.DirectionalLight(0xfff1d6,2.2);sun.position.set(-90,140,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const grass=mat(0x477342),asphalt=mat(0x292e33,.95),white=mat(0xf0eee2),red=mat(0xd72e2e),barrier=mat(0xb9c0c4),dark=mat(0x10151a),glass= new THREE.MeshPhysicalMaterial({color:0x19394a,metalness:.35,roughness:.18,clearcoat:1}),rubber=mat(0x090b0d);
+const grass=mat(0x527d43),asphalt=mat(0x252a30,.96),white=mat(0xf0eee2),red=mat(0xd72e2e),barrier=mat(0xb9c0c4),dark=mat(0x10151a),glass= new THREE.MeshPhysicalMaterial({color:0x19394a,metalness:.35,roughness:.18,clearcoat:1}),rubber=mat(0x090b0d);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.35;ground.receiveShadow=true;scene.add(ground);
 // Circuito fechado e largo, com retas, curvas abertas e um miolo mais técnico.
+// Traçado contínuo de autódromo: duas retas longas e curvas amplas, sem cruzamentos ou miolo bloqueado.
 const points=[
- new THREE.Vector3(-115,0,85),new THREE.Vector3(-95,0,15),new THREE.Vector3(-50,0,-38),
- new THREE.Vector3(25,0,-55),new THREE.Vector3(105,0,-38),new THREE.Vector3(145,0,12),
- new THREE.Vector3(132,0,72),new THREE.Vector3(90,0,112),new THREE.Vector3(25,0,125),
- new THREE.Vector3(-20,0,108),new THREE.Vector3(-35,0,65),new THREE.Vector3(5,0,35),
- new THREE.Vector3(58,0,18),new THREE.Vector3(65,0,-8),new THREE.Vector3(35,0,-22),
- new THREE.Vector3(-15,0,-8),new THREE.Vector3(-72,0,25)
+ new THREE.Vector3(-145,0,55),new THREE.Vector3(-145,0,-35),new THREE.Vector3(-112,0,-92),
+ new THREE.Vector3(-55,0,-120),new THREE.Vector3(35,0,-120),new THREE.Vector3(112,0,-92),
+ new THREE.Vector3(148,0,-38),new THREE.Vector3(148,0,35),new THREE.Vector3(112,0,92),
+ new THREE.Vector3(55,0,120),new THREE.Vector3(-35,0,120),new THREE.Vector3(-112,0,92)
 ];
 const track=new THREE.CatmullRomCurve3(points,true,'catmullrom',.18);const trackLength=track.getLength(),N=900,roadWidth=18;
 function frameAt(t){const p=track.getPointAt((t%1+1)%1),tan=track.getTangentAt((t%1+1)%1).normalize(),right=new THREE.Vector3(tan.z,0,-tan.x).normalize();return {p,tan,right};}
@@ -87,17 +86,21 @@ const wheels=[];for(const x of [-1.08,1.08])for(const z of [-1.35,1.35]){const w
 const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.38),dark);spoiler.position.set(0,1.28,-1.9);root.add(spoiler);root.userData.wheels=wheels;return root}
 const player=makeCar(0x10bddd);scene.add(player);
 const rivals=[];for(let i=0;i<5;i++){const car=makeCar([0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e][i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
-// Túnel de concreto sobre um setor do circuito.
-function makeTunnel(t0,t1){for(let i=0;i<=24;i++){const t=t0+(t1-t0)*i/24,f=frameAt(t),arch=new THREE.Mesh(new THREE.TorusGeometry(11.4,.65,8,40,Math.PI),mat(0x737d82));arch.rotation.z=Math.PI/2;arch.rotation.y=Math.atan2(f.tan.x,f.tan.z);arch.position.copy(f.p);arch.position.y=4.3;scene.add(arch)}const f=frameAt(t0);const sign=new THREE.Mesh(new THREE.BoxGeometry(20,1.1,.5),mat(0x243440));sign.position.copy(f.p);sign.position.y=8;scene.add(sign)}
-makeTunnel(.34,.405);
-// Ponte elevada com pilares e tabuleiro, em outro setor.
-const bridgeT=.72,bf=frameAt(bridgeT);const deck=new THREE.Mesh(new THREE.BoxGeometry(32,1.4,9),mat(0x737b80));deck.position.copy(bf.p);deck.position.y=9;deck.rotation.y=Math.atan2(bf.tan.x,bf.tan.z);deck.castShadow=true;scene.add(deck);
-for(const side of [-1,1])for(const along of [-12,12]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(1.5,9,1.5),mat(0x858d91));const p=bf.p.clone().addScaledVector(bf.right,side*3).addScaledVector(bf.tan,along);pillar.position.set(p.x,4.5,p.z);scene.add(pillar)}
-// Arquibancada e boxes junto à reta principal.
-function building(t,w,h,len,color){const f=frameAt(t),b=new THREE.Mesh(new THREE.BoxGeometry(w,h,len),mat(color));b.position.copy(f.p).addScaledVector(f.right,w/2+28);b.position.y=h/2-.1;b.rotation.y=Math.atan2(f.tan.x,f.tan.z);b.castShadow=true;scene.add(b)}
-building(.02,16,7,48,0x65737b);building(.07,13,11,32,0x4b5965);building(.83,24,8,42,0x68747a);
-// Árvores, postes de luz e placas ao redor do circuito.
-for(let i=0;i<170;i++){const t=i/170,f=frameAt(t),side=i%2?1:-1,dist=rand(22,65),p=f.p.clone().addScaledVector(f.right,side*dist);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,3,7),mat(0x59412b));trunk.position.set(p.x,1.5,p.z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(rand(2.2,4.3),rand(6,10),7),mat(i%3?0x28603b:0x3c7040));crown.position.set(p.x,6,p.z);crown.castShadow=true;scene.add(crown);if(i%12===0){const pole=new THREE.Group();const stem=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,10,8),barrier);stem.position.y=5;pole.add(stem);const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.16,.2),barrier);arm.position.set(.8,9.8,0);pole.add(arm);const lamp=new THREE.PointLight(0xffedc4,3,28);lamp.position.set(1.5,9.5,0);pole.add(lamp);pole.position.set(p.x,0,p.z);scene.add(pole)}}
+// Área interna totalmente livre: sem árvores, prédios, pilares, pontes ou túnel.
+function drawTrackMap(){
+ const canvas=$('trackMap'),ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#10251d';ctx.fillRect(0,0,canvas.width,canvas.height);
+ const samples=Array.from({length:240},(_,i)=>track.getPointAt(i/240));
+ const xs=samples.map(p=>p.x),zs=samples.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+ const scale=Math.min((canvas.width-48)/(maxX-minX),(canvas.height-42)/(maxZ-minZ));
+ const pt=p=>({x:canvas.width/2+(p.x-(minX+maxX)/2)*scale,y:canvas.height/2+(p.z-(minZ+maxZ)/2)*scale});
+ ctx.beginPath();samples.forEach((p,i)=>{const q=pt(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});ctx.closePath();
+ ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#d7d9d5';ctx.lineWidth=17;ctx.stroke();
+ ctx.strokeStyle='#333a40';ctx.lineWidth=13;ctx.stroke();
+ ctx.setLineDash([8,8]);ctx.strokeStyle='#e8e4c8';ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);
+ const q=pt(track.getPointAt(0));ctx.fillStyle='#43eaff';ctx.beginPath();ctx.arc(q.x,q.y,5,0,Math.PI*2);ctx.fill();
+}
+drawTrackMap();
 function rand(a,b){return a+Math.random()*(b-a)}
 let running=false,paused=false,gas=false,brake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,lapIndex=0,offRoad=false;
 const keys={};
