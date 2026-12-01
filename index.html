@@ -65,10 +65,21 @@ try {
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b8c8);scene.fog=new THREE.Fog(0x91b8c8,150,650);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1200);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let renderer=null,lastRendererError=null;
+const rendererOptions=[
+ {antialias:!isMobile,powerPreference:'low-power',stencil:false,depth:true,failIfMajorPerformanceCaveat:false},
+ {antialias:false,powerPreference:'default',stencil:false,depth:true,failIfMajorPerformanceCaveat:false}
+];
+for(const options of rendererOptions){try{renderer=new THREE.WebGLRenderer(options);break;}catch(error){lastRendererError=error;}}
+if(!renderer){
+ const hint=document.querySelector('#start .hint');
+ if(hint)hint.textContent='Este aparelho não conseguiu iniciar o gráfico 3D. Feche outras abas e tente novamente.';
+ throw (lastRendererError||new Error('WebGL indisponível'));
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x42533c,2));
-const sun=new THREE.DirectionalLight(0xfff1d6,2.2);sun.position.set(-90,140,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1d6,2.2);sun.position.set(-90,140,70);sun.castShadow=!isMobile;if(!isMobile){sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;}scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const grass=mat(0x527d43),asphalt=mat(0x252a30,.96),white=mat(0xf0eee2),red=mat(0xd72e2e),barrier=mat(0xb9c0c4),dark=mat(0x10151a),glass= new THREE.MeshPhysicalMaterial({color:0x19394a,metalness:.35,roughness:.18,clearcoat:1}),rubber=mat(0x090b0d);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.35;ground.receiveShadow=true;scene.add(ground);
