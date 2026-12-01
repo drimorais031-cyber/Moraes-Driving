@@ -275,7 +275,7 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  root.userData.wheels=wheels;return root;
 }
 let player=makeCar(selectedModel.color,selectedModel);scene.add(player);
-const rivals=[];const rivalProfiles=[carModels.golf,carModels.lancer,carModels.porsche,carModels.onix,carModels.golf];const rivalPaints=[0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e];for(let i=0;i<5;i++){const car=makeCar(rivalPaints[i],rivalProfiles[i]);scene.add(car);const t=.985-i*.006;const lane=(i%2?1:-1)*3.0;const pace=.019+(i%5)*.0013;rivals.push({mesh:car,t,lane,speed:pace,baseSpeed:pace,laps:0,armed:false,finished:false});}
+const rivals=[];const rivalProfiles=[carModels.golf,carModels.lancer,carModels.porsche,carModels.onix,carModels.golf];const rivalPaints=[0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e];for(let i=0;i<5;i++){const car=makeCar(rivalPaints[i],rivalProfiles[i]);scene.add(car);const t=.985-i*.006;const lane=(i%2?1:-1)*3.0;const pace=.026+(i%5)*.0017;rivals.push({mesh:car,t,lane,speed:pace,baseSpeed:pace,laps:0,armed:false,finished:false});}
 // Paisagismo reforçado: espécies bem diferentes e vegetação próxima à pista para aparecer durante a corrida.
 const treeTrunk=mat(0x59412b),leafDark=mat(0x17472e),leafGreen=mat(0x347a3e),leafLight=mat(0x679447),palmLeaf=mat(0x2f7546),bark=mat(0x765238);
 const shrubMats=[mat(0x285c32),mat(0x39733b),mat(0x557f3c),mat(0x7a9348)];
@@ -399,7 +399,7 @@ drawTrackMap();
 function rand(a,b){return a+Math.random()*(b-a)}
 let running=false,paused=false,gas=false,brake=false,handbrake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,driftAngle=0,lapIndex=0,offRoad=false,raceReady=false,countdownElapsed=0,playerFinished=false;
 const keys={};
-function reset(){window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent='LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;driftAngle=0;lap=1;lapIndex=0;elapsed=0;countdownElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(0);heading=Math.atan2(f.tan.x,f.tan.z);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;rivals.forEach((r,i)=>{r.t=.985-i*.006;r.laps=0;r.armed=false;r.finished=false;r.mesh.position.copy(frameAt(r.t).p).addScaledVector(frameAt(r.t).right,r.lane);r.mesh.rotation.y=Math.atan2(frameAt(r.t).tan.x,frameAt(r.t).tan.z)});$('start').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.remove('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');$('raceSignal').querySelectorAll('.signalLights i').forEach(x=>x.className='');$('lap').textContent='1';$('time').textContent='00:00'}
+function reset(){window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent='LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;driftAngle=0;lap=1;lapIndex=0;elapsed=0;countdownElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(0);heading=Math.atan2(f.tan.x,f.tan.z);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;rivals.forEach((r,i)=>{r.t=.985-i*.006;r.laps=0;r.armed=false;r.finished=false;r.mesh.position.copy(frameAt(r.t).p).addScaledVector(frameAt(r.t).right,r.lane);r.mesh.rotation.y=Math.atan2(frameAt(r.t).tan.x,frameAt(r.t).tan.z)});$('start').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.remove('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');$('raceSignal').querySelectorAll('.signalLights i').forEach(x=>x.className='');$('lap').textContent='1/3';$('time').textContent='00:00'}
 function placeCar(){player.position.y=0;player.rotation.y=heading}
 function nearestTrack(){let best=Infinity,bestT=progress,bestFrame=null;for(let i=0;i<360;i++){const t=i/360,f=frameAt(t),d=player.position.distanceToSquared(f.p);if(d<best){best=d;bestT=t;bestFrame=f}}return {t:bestT,frame:bestFrame}}
 function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*220)+' km/h.';if(paused){gas=brake=handbrake=left=right=false;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('active'))}}
@@ -458,7 +458,7 @@ if(Math.abs(lateral)>wallLimit){
 // Rivais competem por posição, aceleram quando ficam atrás e completam as mesmas 3 voltas.
 for(const r of rivals){
  const playerRacePosition=(lap-1)+progress,rivalRacePosition=r.laps+r.t,gap=playerRacePosition-rivalRacePosition;
- r.speed=THREE.MathUtils.clamp(r.baseSpeed+(gap>.08?.002:gap<-.08?-.001:0),.016,.027);
+ r.speed=THREE.MathUtils.clamp(r.baseSpeed+(gap>.08?.002:gap<-.08?-.001:0),.023,.038);
  const oldT=r.t;r.t=(r.t+r.speed*dt)%1;
  if(r.t>.12)r.armed=true;
  if(r.armed&&oldT>.98&&r.t<.02)r.laps++;
@@ -482,7 +482,7 @@ camera.position.lerp(desired,1-Math.exp(-dt*(3.4+speed*1.2)));
 cameraShake=speed>.8?Math.sin(elapsed*38)*speed*.035:0;camera.position.y+=cameraShake;
 camera.fov=THREE.MathUtils.damp(camera.fov,68+speed*11,3.5,dt);camera.updateProjectionMatrix();
 camera.lookAt(target.clone().addScaledVector(lookForward,10));
-$('speed').textContent=Math.round(speed*220);$('lap').textContent=lap;
+$('speed').textContent=Math.round(speed*220);$('lap').textContent=lap+'/3';
 $('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
 }
 function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);if(!running){const f=frameAt(0);camera.position.lerp(new THREE.Vector3(f.p.x+10,11,f.p.z-18),.01);camera.lookAt(f.p.x,0,f.p.z)}renderer.render(scene,camera);requestAnimationFrame(animate)}
