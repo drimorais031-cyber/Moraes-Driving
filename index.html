@@ -88,15 +88,59 @@ const wheels=[];for(const x of [-1.08,1.08])for(const z of [-1.35,1.35]){const w
 const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.38),dark);spoiler.position.set(0,1.28,-1.9);root.add(spoiler);root.userData.wheels=wheels;return root}
 const player=makeCar(0x10bddd);scene.add(player);
 const rivals=[];for(let i=0;i<5;i++){const car=makeCar([0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e][i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
-// Árvores posicionadas somente fora das barreiras, deixando o asfalto e a área de escape livres.
-const treeTrunk=mat(0x59412b),treeLeafA=mat(0x28603b),treeLeafB=mat(0x3c7040);
-for(let i=0;i<240;i++){
- const t=i/112,f=frameAt(t),side=i%2?1:-1,dist=rand(29,58);
- const p=f.p.clone().addScaledVector(f.right,side*dist);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,3.2,7),treeTrunk);
- trunk.position.set(p.x,1.6,p.z);trunk.castShadow=true;scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.ConeGeometry(rand(2.5,4.2),rand(6,9),7),i%3?treeLeafA:treeLeafB);
- crown.position.set(p.x,6.2,p.z);crown.castShadow=true;scene.add(crown);
+// Paisagismo reforçado: espécies bem diferentes e vegetação próxima à pista para aparecer durante a corrida.
+const treeTrunk=mat(0x59412b),leafDark=mat(0x17472e),leafGreen=mat(0x347a3e),leafLight=mat(0x679447),palmLeaf=mat(0x2f7546),bark=mat(0x765238);
+const shrubMats=[mat(0x285c32),mat(0x39733b),mat(0x557f3c),mat(0x7a9348)];
+const pineGeo=new THREE.ConeGeometry(1,1,7),roundGeo=new THREE.SphereGeometry(1,9,7),cypressGeo=new THREE.ConeGeometry(1,1,8);
+const trunkGeo=new THREE.CylinderGeometry(.22,.34,1,7);
+const shrubGeo=new THREE.DodecahedronGeometry(1,0);
+function addTree(x,z,type,scale=1){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(trunkGeo,bark);trunk.scale.set(1,5.1*scale,1);trunk.position.y=2.55*scale;g.add(trunk);
+ if(type===0){ // árvore de copa larga
+  for(const [dx,dy,dz,s] of [[0,5.7,0,2.5],[1.35,5.2,.25,1.65],[-1.3,5.15,-.2,1.7],[.2,7.1,-.15,1.65]]){
+   const crown=new THREE.Mesh(roundGeo,leafGreen);crown.position.set(dx*scale,dy*scale,dz*scale);crown.scale.set(s*scale,s*.82*scale,s*scale);g.add(crown);
+  }
+ }else if(type===1){ // pinheiro em camadas
+  for(let k=0;k<3;k++){const crown=new THREE.Mesh(pineGeo,leafDark);crown.position.y=(4.1+k*1.35)*scale;crown.scale.set((2.2-k*.35)*scale,(3.4-k*.15)*scale,(2.2-k*.35)*scale);g.add(crown)}
+ }else if(type===2){ // palmeira com folhas radiais
+  const top=new THREE.Vector3(0,5.1*scale,0);
+  for(let k=0;k<7;k++){const a=k*Math.PI*2/7,leaf=new THREE.Mesh(new THREE.ConeGeometry(.48*scale,4.2*scale,5),palmLeaf);leaf.position.set(Math.cos(a)*1.35*scale,5.25*scale,Math.sin(a)*1.35*scale);leaf.rotation.z=Math.cos(a)*-.9;leaf.rotation.x=Math.sin(a)*.9;g.add(leaf)}
+  const crown=new THREE.Mesh(roundGeo,leafLight);crown.position.copy(top);crown.scale.set(.55*scale,.55*scale,.55*scale);g.add(crown);
+ }else{ // cipreste alto e estreito
+  const crown=new THREE.Mesh(cypressGeo,leafDark);crown.position.y=6.1*scale;crown.scale.set(1.55*scale,6.7*scale,1.55*scale);g.add(crown);
+ }
+ g.position.set(x,0,z);scene.add(g);
+}
+for(let i=0;i<156;i++){
+ const t=i/156,f=frameAt(t);
+ for(const side of [-1,1]){
+  const p=f.p.clone().addScaledVector(f.right,side*(19+rand(0,15)));
+  addTree(p.x,p.z,(i+ (side===1?1:0))%4,rand(.78,1.22));
+ }
+}
+// Arbustos em grupos baixos, sem invadir a área de escape nem a pista.
+for(let i=0;i<260;i++){
+ const t=(i+.35)/260,f=frameAt(t);
+ for(const side of [-1,1]){
+  const p=f.p.clone().addScaledVector(f.right,side*(16.8+rand(0,12)));
+  const group=new THREE.Group();
+  const count=3+(i%3);
+  for(let j=0;j<count;j++){
+   const bush=new THREE.Mesh(shrubGeo,shrubMats[(i+j)%shrubMats.length]);
+   bush.position.set((j-1)*.62*rand(.8,1.2),.48+rand(0,.28),rand(-.55,.55));
+   bush.scale.set(rand(.65,1.05),rand(.48,.8),rand(.6,.95));
+   group.add(bush);
+  }
+  group.position.set(p.x,0,p.z);group.rotation.y=rand(0,Math.PI);scene.add(group);
+ }
+}
+// Moitas floridas pontuais dão cor e deixam a paisagem menos repetitiva.
+const flowerMats=[mat(0xe6d7a1),mat(0xd9a5b4),mat(0xf0e6d0)];
+for(let i=0;i<90;i++){
+ const f=frameAt(i/90),side=i%2?1:-1,p=f.p.clone().addScaledVector(f.right,side*(18+rand(0,10)));
+ const flower=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),flowerMats[i%3]);
+ flower.position.set(p.x,.48,p.z);scene.add(flower);
 }
 // Lago ornamental no centro do autódromo, dentro do anel do circuito e longe do asfalto.
 const shoreMat=mat(0x9a966d,.95),waterMat=new THREE.MeshPhysicalMaterial({color:0x238da5,roughness:.22,metalness:.12,clearcoat:1,clearcoatRoughness:.12});
