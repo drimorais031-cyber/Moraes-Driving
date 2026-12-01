@@ -143,9 +143,11 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  function sectionMesh(sections,material){
   // Loft curvo: interpola as secções da lataria e arredonda os ombros.
   const verts=[],indices=[],ring=[],steps=Math.max(56,sections.length*14),sides=20;
-  const curve=new THREE.CatmullRomCurve3(sections.map(([z,w,bottom,top])=>new THREE.Vector3(z,w,bottom,top)),false,"catmullrom",.18);
+  // Cada parâmetro é interpolado separadamente: Vector3 não possui uma quarta coordenada.
+  const makeCurve=(column)=>new THREE.CatmullRomCurve3(sections.map((v,i)=>new THREE.Vector3(i,v[column],0)),false,"catmullrom",.18);
+  const zCurve=makeCurve(0),widthCurve=makeCurve(1),bottomCurve=makeCurve(2),topCurve=makeCurve(3);
   for(let r=0;r<=steps;r++){
-   const p=curve.getPoint(r/steps),z=p.x,w=Math.max(.08,p.y),bottom=p.z,top=Math.max(bottom+.12,p.w),ids=[];
+   const t=r/steps,z=zCurve.getPoint(t).y,w=Math.max(.08,widthCurve.getPoint(t).y),bottom=bottomCurve.getPoint(t).y,top=Math.max(bottom+.12,topCurve.getPoint(t).y),ids=[];
    for(let k=0;k<sides;k++){
     const a=k/sides*Math.PI*2,co=Math.cos(a),si=Math.sin(a);
     const x=Math.sign(co)*Math.pow(Math.abs(co),.72)*w;
