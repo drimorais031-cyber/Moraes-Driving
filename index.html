@@ -111,7 +111,11 @@ window.addEventListener('resize',resize,{passive:true});resize();
 function roadAt(y){
   const horizon=H*.27;
   const t=clamp((y-horizon)/(H-horizon),0,1);
-  const curve=Math.sin(elapsed*.22+t*2.4)*W*.055*t;
+  // Curvas longas em sequência: a pista muda de direção gradualmente
+  // conforme o carro avança, com deslocamento mais forte em primeiro plano.
+  const distance=elapsed*.19+roadOffset*6.2;
+  const bend=Math.sin(distance+t*2.65)*.58+Math.sin(distance*.57+t*1.18+1.1)*.30;
+  const curve=bend*W*.17*Math.pow(t,1.42);
   const center=W*.5+curve;
   const half=W*(.075+.39*Math.pow(t,.88));
   return {center,half,t};
@@ -143,33 +147,37 @@ function drawBackground(){
 }
 function drawRoad(){
   const horizon=H*.27;
-  const top=roadAt(horizon),bottom=roadAt(H);
-  polygon([[top.center-top.half,horizon],[top.center+top.half,horizon],[bottom.center+bottom.half,H],[bottom.center-bottom.half,H]],'#343a40');
-  polygon([[top.center-top.half*.91,horizon],[top.center+top.half*.91,horizon],[bottom.center+bottom.half*.91,H],[bottom.center-bottom.half*.91,H]],'#41464a');
-  const stripeH=H*.035;
-  for(let i=0;i<24;i++){
-    const p=((i/24+roadOffset)%1);
-    const y=horizon+p*(H-horizon);
-    const r=roadAt(y),w=3+12*p;
-    const edge=r.half*.94;
-    const z=p;
-    const curb=14+28*z;
-    const sideY=y;
-    const alt=Math.floor((p*24+roadOffset*24))%2===0;
-    polygon([[r.center-edge-curb,sideY],[r.center-edge,sideY],[r.center-edge,y+stripeH*(.3+z)],[r.center-edge-curb,y+stripeH*(.3+z)]],alt?'#f4f4ed':'#d84343');
-    polygon([[r.center+edge,sideY],[r.center+edge+curb,sideY],[r.center+edge+curb,y+stripeH*(.3+z)],[r.center+edge,y+stripeH*(.3+z)]],alt?'#f4f4ed':'#d84343');
-    const dashY=horizon+(((i/12+roadOffset*1.25)%1)*(H-horizon));
-    const rr=roadAt(dashY),dashW=2+7*((dashY-horizon)/(H-horizon));
-    if(i%2===0){
-      for(let lane=1;lane<=2;lane++){
-        const x=rr.center+(-1+lane/1.5)*rr.half*.56;
-        ctx.fillStyle='rgba(245,245,229,.88)';
-        ctx.fillRect(x-dashW/2,dashY,dashW,Math.max(4,14*((dashY-horizon)/(H-horizon))));
+  const slices=72;
+  // Acostamento e faixa de terra acompanham a mesma geometria da estrada.
+  for(let i=0;i<slices;i++){
+    const p0=i/slices,p1=(i+1)/slices;
+    const y0=horizon+p0*(H-horizon),y1=horizon+p1*(H-horizon);
+    const a=roadAt(y0),b=roadAt(y1);
+    const shoulder0=a.half*1.20,shoulder1=b.half*1.20;
+    polygon([[a.center-shoulder0,y0],[a.center+shoulder0,y0],[b.center+shoulder1,y1],[b.center-shoulder1,y1]],i%2?'#53634b':'#5b694e');
+    polygon([[a.center-a.half*1.08,y0],[a.center+a.half*1.08,y0],[b.center+b.half*1.08,y1],[b.center-b.half*1.08,y1]],'#77766d');
+    polygon([[a.center-a.half,y0],[a.center+a.half,y0],[b.center+b.half,y1],[b.center-b.half,y1]],i%2?'#383d42':'#3c4146');
+    // Faixas de zebra contínuas, segmentadas em blocos de tamanho perspectivo.
+    const phase=(i+Math.floor(roadOffset*38))%8;
+    if(phase<4){
+      const w0=2+8*p0,w1=2+8*p1;
+      const inset0=a.half*.965,inset1=b.half*.965;
+      polygon([[a.center-inset0-w0,y0],[a.center-inset0,y0],[b.center-inset1,y1],[b.center-inset1-w1,y1]],'#e8e5d9');
+      polygon([[a.center+inset0,y0],[a.center+inset0+w0,y0],[b.center+inset1+w1,y1],[b.center+inset1,y1]],'#e8e5d9');
+    }
+    // Linha central tracejada com largura e espaçamento em perspectiva.
+    const dashPhase=(i+Math.floor(roadOffset*25))%18;
+    if(dashPhase<8){
+      for(const lane of [-1/3,1/3]){
+        const x0=a.center+lane*a.half,x1=b.center+lane*b.half;
+        const width0=1+3.8*p0,width1=1+3.8*p1;
+        polygon([[x0-width0,y0],[x0+width0,y0],[x1+width1,y1],[x1-width1,y1]],'rgba(245,244,226,.88)');
       }
     }
   }
+  // Reflexo e vinheta suaves para dar volume ao asfalto.
   const shade=ctx.createLinearGradient(0,horizon,0,H);
-  shade.addColorStop(0,'rgba(0,0,0,.04)');shade.addColorStop(1,'rgba(0,0,0,.22)');
+  shade.addColorStop(0,'rgba(255,255,255,.025)');shade.addColorStop(.55,'rgba(0,0,0,.015)');shade.addColorStop(1,'rgba(0,0,0,.24)');
   ctx.fillStyle=shade;ctx.fillRect(0,horizon,W,H-horizon);
 }
 function drawCar(x,y,scale,color,player,angle=0){
