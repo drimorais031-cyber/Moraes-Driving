@@ -160,8 +160,26 @@ const nearest=nearestTrack();progress=nearest.t;
 const fromCenter=player.position.clone().sub(nearest.frame.p);
 lateral=fromCenter.dot(nearest.frame.right);
 offRoad=Math.abs(lateral)>roadWidth*.5-1.2;
-if(Math.abs(lateral)>roadWidth*.5+2){speed=Math.max(0,speed-.85*dt);player.position.lerp(oldPosition,.18)}
-else if(offRoad)speed=Math.max(0,speed-.34*dt);
+// Colisão física com os guard-rails: o centro do carro não pode atravessar a barreira.
+const wallLimit=11.65;
+if(Math.abs(lateral)>wallLimit){
+ const side=Math.sign(lateral)||1;
+ const normal=nearest.frame.right.clone().multiplyScalar(side);
+ // Reposiciona o carro junto à face interna do muro e rebate a componente de velocidade.
+ player.position.copy(nearest.frame.p).addScaledVector(nearest.frame.right,side*wallLimit);
+ const velocity=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+ const towardWall=velocity.dot(normal);
+ if(towardWall>0){
+  velocity.addScaledVector(normal,-2*towardWall).normalize();
+  heading=Math.atan2(velocity.x,velocity.z);
+ }
+ speed=Math.max(.08,speed*.38);
+ cameraShake=Math.max(cameraShake,.24);
+ lateral=side*wallLimit;
+ offRoad=true;
+}else if(Math.abs(lateral)>roadWidth*.5-1.2){
+ speed=Math.max(0,speed-.34*dt);
+}
 // Rivais percorrem o circuito e têm colisão física simples com o jogador.
 for(const r of rivals){
 r.t=(r.t+r.speed*dt*(.55+speed*.3))%1;
