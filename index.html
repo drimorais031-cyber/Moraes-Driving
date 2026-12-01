@@ -29,12 +29,12 @@ const mdStartButton = document.getElementById('play');
 const mdStartHint = document.querySelector('#start .hint');
 mdStartButton.addEventListener('click', () => {
   mdStartButton.textContent = 'INICIALIZANDO...';
-  mdStartButton.disabled = true;
+  mdStartButton.disabled = false;
   setTimeout(() => {
     if (!window.__mdStarted) {
       mdStartButton.disabled = false;
       mdStartButton.textContent = 'TENTAR NOVAMENTE';
-      mdStartHint.textContent = 'O jogo não conseguiu inicializar. Atualize a página; se persistir, envie uma captura desta tela.';
+      mdStartHint.textContent = 'O motor 3D não respondeu. Toque novamente para tentar iniciar.';
     }
   }, 9000);
 });
@@ -57,10 +57,15 @@ try {
  try {
   THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
  } catch (backupImportError) {
-  const hint=document.querySelector('#start .hint');
-  if(hint)hint.textContent='Não foi possível carregar o motor 3D. Verifique a internet e abra novamente.';
-  throw backupImportError;
+  try {
+   THREE = await import('https://esm.sh/three@0.160.0');
+  } catch (finalImportError) {
+   const hint=document.querySelector('#start .hint');
+   if(hint)hint.textContent='Falha ao baixar o motor 3D. Confira a internet e toque em TENTAR NOVAMENTE.';
+   throw finalImportError;
+  }
  }
+}
 }
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b8c8);scene.fog=new THREE.Fog(0x91b8c8,150,650);
@@ -361,7 +366,7 @@ function reset(){window.__mdStarted=true;mdStartButton.disabled=false;mdStartBut
 function placeCar(){player.position.y=0;player.rotation.y=heading}
 function nearestTrack(){let best=Infinity,bestT=progress,bestFrame=null;for(let i=0;i<360;i++){const t=i/360,f=frameAt(t),d=player.position.distanceToSquared(f.p);if(d<best){best=d;bestT=t;bestFrame=f}}return {t:bestT,frame:bestFrame}}
 function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*220)+' km/h.'}
-$('play').onclick=reset;$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
+$('play').addEventListener('click', event=>{event.preventDefault();try{reset();}catch(error){console.error('Falha ao iniciar corrida:',error);const hint=document.querySelector('#start .hint');if(hint)hint.textContent='Erro ao iniciar a corrida: '+(error?.message||String(error));$('play').disabled=false;$('play').textContent='TENTAR NOVAMENTE';}});$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape')pauseGame()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{gas=brake=left=right=false;Object.keys(keys).forEach(k=>keys[k]=false)});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();({gas:()=>gas=true,brake:()=>brake=true,left:()=>left=true,right:()=>right=true})[k]();b.classList.add('active');if(b.setPointerCapture&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId)};const off=e=>{e.preventDefault();({gas:()=>gas=false,brake:()=>brake=false,left:()=>left=false,right:()=>right=false})[k]();b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
