@@ -21,6 +21,32 @@
 <div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
 <div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Autódromo em circuito fechado, carro 3D, curvas, zebras, boxes, túnel, ponte e paisagem. O motor começa desligado: acelere para sair.</p><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
 <div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
+<script>
+window.__mdStarted = false;
+const mdStartButton = document.getElementById('play');
+const mdStartHint = document.querySelector('#start .hint');
+mdStartButton.addEventListener('click', () => {
+  mdStartButton.textContent = 'INICIALIZANDO...';
+  mdStartButton.disabled = true;
+  setTimeout(() => {
+    if (!window.__mdStarted) {
+      mdStartButton.disabled = false;
+      mdStartButton.textContent = 'TENTAR NOVAMENTE';
+      mdStartHint.textContent = 'O jogo não conseguiu inicializar. Atualize a página; se persistir, envie uma captura desta tela.';
+    }
+  }, 9000);
+});
+window.addEventListener('error', e => {
+  mdStartButton.disabled = false;
+  mdStartButton.textContent = 'TENTAR NOVAMENTE';
+  mdStartHint.textContent = 'Falha ao carregar o jogo: ' + (e.message || 'erro de inicialização') + '. Atualize a página.';
+});
+window.addEventListener('unhandledrejection', e => {
+  mdStartButton.disabled = false;
+  mdStartButton.textContent = 'TENTAR NOVAMENTE';
+  mdStartHint.textContent = 'Falha ao carregar o motor 3D. Verifique a conexão e tente novamente.';
+});
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
@@ -75,7 +101,7 @@ for(let i=0;i<170;i++){const t=i/170,f=frameAt(t),side=i%2?1:-1,dist=rand(22,65)
 function rand(a,b){return a+Math.random()*(b-a)}
 let running=false,paused=false,gas=false,brake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,lapIndex=0,offRoad=false;
 const keys={};
-function reset(){running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;lap=1;lapIndex=0;elapsed=0;gas=brake=left=right=false;const f=frameAt(0);heading=Math.atan2(f.tan.x,f.tan.z);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;$('start').classList.add('hidden');$('pause').classList.add('hidden')}
+function reset(){window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent='LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;lap=1;lapIndex=0;elapsed=0;gas=brake=left=right=false;const f=frameAt(0);heading=Math.atan2(f.tan.x,f.tan.z);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;$('start').classList.add('hidden');$('pause').classList.add('hidden')}
 function placeCar(){player.position.y=0;player.rotation.y=heading}
 function nearestTrack(){let best=Infinity,bestT=progress,bestFrame=null;for(let i=0;i<360;i++){const t=i/360,f=frameAt(t),d=player.position.distanceToSquared(f.p);if(d<best){best=d;bestT=t;bestFrame=f}}return {t:bestT,frame:bestFrame}}
 function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*220)+' km/h.'}
