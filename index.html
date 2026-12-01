@@ -219,11 +219,11 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
   const upperGrille=new THREE.Mesh(new THREE.BoxGeometry(1.19,.105,.115),blackMesh);upperGrille.position.set(0,.835,2.165);root.add(upperGrille);
   const lowerGrille=new THREE.Mesh(new THREE.BoxGeometry(1.16,.30,.10),blackMesh);lowerGrille.position.set(0,.635,2.115);root.add(lowerGrille);
   // Gravata Chevrolet em relevo no centro da grade.
-  const bowtieShape=new THREE.Shape();bowtieShape.moveTo(-.23,.045);bowtieShape.lineTo(-.12,.105);bowtieShape.lineTo(.12,.105);bowtieShape.lineTo(.23,.045);bowtieShape.lineTo(.17,-.045);bowtieShape.lineTo(-.17,-.045);bowtieShape.close();
+  const bowtieShape=new THREE.Shape();bowtieShape.moveTo(-.23,.045);bowtieShape.lineTo(-.12,.105);bowtieShape.lineTo(.12,.105);bowtieShape.lineTo(.23,.045);bowtieShape.lineTo(.17,-.045);bowtieShape.lineTo(-.17,-.045);bowtieShape.closePath();
   const bowtie=new THREE.Mesh(new THREE.ShapeGeometry(bowtieShape),bowtieMat);bowtie.position.set(0,.84,2.235);root.add(bowtie);
   // Faróis afilados, apontando para os para-lamas, no desenho do Onix.
   for(const side of [-1,1]){
-   const lampShape=new THREE.Shape();lampShape.moveTo(0,0);lampShape.lineTo(.53,.10);lampShape.lineTo(.48,-.055);lampShape.lineTo(.08,-.12);lampShape.close();
+   const lampShape=new THREE.Shape();lampShape.moveTo(0,0);lampShape.lineTo(.53,.10);lampShape.lineTo(.48,-.055);lampShape.lineTo(.08,-.12);lampShape.closePath();
    const lamp=new THREE.Mesh(new THREE.ShapeGeometry(lampShape),lampMat);lamp.position.set(side*.42,.91,2.105);lamp.rotation.z=side===1?-.06:Math.PI+.06;root.add(lamp);
    const fog=new THREE.Mesh(new THREE.CircleGeometry(.105,14),lampMat);fog.position.set(side*.73,.59,2.17);root.add(fog);
    // Maçanetas, frisos laterais e coluna C característica do hatch.
