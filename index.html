@@ -95,7 +95,7 @@ const $=id=>document.getElementById(id);
 const ui={score:$('score'),time:$('time'),best:$('best'),speed:$('speed'),gear:$('gear'),start:$('startScreen'),over:$('gameOverScreen'),result:$('resultText')};
 let W=0,H=0,dpr=1,last=0,raf=0;
 let state='menu',elapsed=0,score=0,best=Number(localStorage.getItem('moraesDrivingBest')||0);
-let speed=0,playerX=0,steer=0,roadOffset=0,spawnClock=0,shake=0,flash=0;
+let speed=0,playerX=0,steer=0,lateralVelocity=0,roadOffset=0,spawnClock=0,shake=0,flash=0;
 let objects=[],particles=[];
 const input={left:false,right:false,gas:false,brake:false};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -172,8 +172,8 @@ function drawRoad(){
   shade.addColorStop(0,'rgba(0,0,0,.04)');shade.addColorStop(1,'rgba(0,0,0,.22)');
   ctx.fillStyle=shade;ctx.fillRect(0,horizon,W,H-horizon);
 }
-function drawCar(x,y,scale,color,player){
-  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+function drawCar(x,y,scale,color,player,angle=0){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
   ctx.shadowColor='#0009';ctx.shadowBlur=14;ctx.shadowOffsetY=8;
   ctx.fillStyle='#10151b';roundedRect(-23,-38,46,78,12);ctx.fill();
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
@@ -226,23 +226,42 @@ function update(dt){
   if(state!=='playing')return;
   elapsed+=dt;
   const difficulty=1+Math.min(2.8,elapsed/38);
-  const maxSpeed=1.0;
-  if(input.gas)speed+=.72*dt;
-  else speed-=.16*dt;
-  if(input.brake)speed-=1.35*dt;
-  speed=clamp(speed,0,maxSpeed);
+  const maxSpeed=1.08;
+
+  // Motor, transmissão e resistência: aceleração progressiva, arrasto aerodinâmico
+  // e freio com desaceleração mais forte em alta velocidade.
+  const throttle=input.gas?1:0;
+  const brake=input.brake?1:0;
+  const aeroDrag=.045+speed*speed*.19;
+  const rollingResistance=.055;
+  const engineForce=throttle*.34*(1-speed*.28);
+  const brakeForce=brake*(.62+speed*.42);
+  speed=clamp(speed+(engineForce-aeroDrag-rollingResistance-brakeForce)*dt,0,maxSpeed);
+
+  // Direção com inércia lateral e aderência variável conforme a velocidade.
   const turn=(input.left?-1:0)+(input.right?1:0);
-  steer+=(turn-steer)*Math.min(1,dt*9);
-  playerX+=steer*dt*(.9+speed*.55);
-  playerX=clamp(playerX,-1.12,1.12);
-  if(Math.abs(playerX)>0.92&&speed>.25){speed=Math.max(.18,speed-.48*dt);shake=Math.max(shake,.12);}
-  roadOffset=(roadOffset+dt*(.22+speed*.95)*difficulty)%1;
+  steer+=(turn-steer)*Math.min(1,dt*(5.5+speed*2));
+  const grip=clamp(1.05-speed*.34,.52,1.05);
+  const steeringForce=steer*(.48+speed*1.05)*grip;
+  lateralVelocity+=steeringForce*dt;
+  lateralVelocity*=Math.exp(-dt*(2.8+grip*3.8));
+  playerX+=lateralVelocity*dt;
+  playerX=clamp(playerX,-1.16,1.16);
+
+  // Fora da faixa ideal, os pneus perdem aderência e o carro desacelera.
+  if(Math.abs(playerX)>.88){
+    const edgeAmount=clamp((Math.abs(playerX)-.88)/.28,0,1);
+    speed=Math.max(.12,speed-(.22+edgeAmount*.55)*dt);
+    lateralVelocity*=Math.exp(-dt*(2+edgeAmount*5));
+    shake=Math.max(shake,.08+edgeAmount*.12);
+  }
+  roadOffset=(roadOffset+dt*(.18+speed*1.05)*difficulty)%1;
   spawnClock+=dt;
   if(spawnClock>Math.max(.38,1.15/difficulty)){spawnClock=0;spawn();}
   for(let i=objects.length-1;i>=0;i--){
-    const o=objects[i];o.z+=dt*(.12+speed*.34+o.speed)*difficulty;
+    const o=objects[i];o.z+=dt*(.10+speed*.39+o.speed)*difficulty;
     if(o.z>1.08){objects.splice(i,1);score+=100;continue;}
-    if(o.z>.78&&o.z<.98&&Math.abs(o.lane-playerX)<.24){
+    if(o.z>.78&&o.z<.98&&Math.abs(o.lane-playerX)<(.19+speed*.045)){
       state='over';speed=0;shake=.5;flash=.45;
       const finalScore=Math.floor(score+elapsed*20);
       if(finalScore>best){best=finalScore;localStorage.setItem('moraesDrivingBest',String(best));}
@@ -272,7 +291,7 @@ function render(){
   if(shake>0)ctx.translate(rand(-8,8)*shake,rand(-5,5)*shake);
   drawBackground();drawRoad();drawObjects();
   const road=roadAt(H*.88),px=road.center+playerX*road.half*.58;
-  drawCar(px,H*.88,1.18,'#18bddd',true);
+  drawCar(px,H*.88,1.18,'#18bddd',true,clamp(-steer*.12-lateralVelocity*.08,-.22,.22));
   drawParticles(0.016);
   if(flash>0){ctx.fillStyle='rgba(255,40,40,'+(flash*.35)+')';ctx.fillRect(0,0,W,H);}
   ctx.restore();
@@ -282,7 +301,7 @@ function loop(now){
   update(dt);render();raf=requestAnimationFrame(loop);
 }
 function startGame(){
-  elapsed=0;score=0;speed=0;playerX=0;steer=0;roadOffset=0;spawnClock=0;shake=0;flash=0;objects=[];particles=[];
+  elapsed=0;score=0;speed=0;playerX=0;steer=0;lateralVelocity=0;roadOffset=0;spawnClock=0;shake=0;flash=0;objects=[];particles=[];
   Object.keys(input).forEach(k=>input[k]=false);
   state='playing';ui.start.classList.add('hidden');ui.over.classList.add('hidden');updateHud();
 }
