@@ -62,7 +62,7 @@ const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.38),dark);spoiler.po
 const player=makeCar(0x10bddd);scene.add(player);
 const rivals=[];for(let i=0;i<5;i++){const car=makeCar([0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e][i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
 // Túnel de concreto sobre um setor do circuito.
-function makeTunnel(t0,t1){for(let i=0;i<=24;i++){const t=t0+(t1-t0)*i/24,f=frameAt(t),arch=new THREE.Mesh(new THREE.TorusGeometry(11.4,.65,8,40,Math.PI),mat(0x737d82));arch.rotation.z=Math.PI/2;arch.rotation.y=Math.atan2(f.tan.x,f.tan.z);arch.position.copy(f.p);arch.position.y=4.3;scene.add(arch)}const f=frameAt(t0);const sign=new THREE.Mesh(new THREE.BoxGeometry(20,1.1,.5),mat(0x243440));sign.position.copy(f.p);sign.y=8;scene.add(sign)}
+function makeTunnel(t0,t1){for(let i=0;i<=24;i++){const t=t0+(t1-t0)*i/24,f=frameAt(t),arch=new THREE.Mesh(new THREE.TorusGeometry(11.4,.65,8,40,Math.PI),mat(0x737d82));arch.rotation.z=Math.PI/2;arch.rotation.y=Math.atan2(f.tan.x,f.tan.z);arch.position.copy(f.p);arch.position.y=4.3;scene.add(arch)}const f=frameAt(t0);const sign=new THREE.Mesh(new THREE.BoxGeometry(20,1.1,.5),mat(0x243440));sign.position.copy(f.p);sign.position.y=8;scene.add(sign)}
 makeTunnel(.34,.405);
 // Ponte elevada com pilares e tabuleiro, em outro setor.
 const bridgeT=.72,bf=frameAt(bridgeT);const deck=new THREE.Mesh(new THREE.BoxGeometry(32,1.4,9),mat(0x737b80));deck.position.copy(bf.p);deck.position.y=9;deck.rotation.y=Math.atan2(bf.tan.x,bf.tan.z);deck.castShadow=true;scene.add(deck);
@@ -73,29 +73,31 @@ building(.02,16,7,48,0x65737b);building(.07,13,11,32,0x4b5965);building(.83,24,8
 // Árvores, postes de luz e placas ao redor do circuito.
 for(let i=0;i<170;i++){const t=i/170,f=frameAt(t),side=i%2?1:-1,dist=rand(22,65),p=f.p.clone().addScaledVector(f.right,side*dist);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,3,7),mat(0x59412b));trunk.position.set(p.x,1.5,p.z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(rand(2.2,4.3),rand(6,10),7),mat(i%3?0x28603b:0x3c7040));crown.position.set(p.x,6,p.z);crown.castShadow=true;scene.add(crown);if(i%12===0){const pole=new THREE.Group();const stem=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,10,8),barrier);stem.position.y=5;pole.add(stem);const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.16,.2),barrier);arm.position.set(.8,9.8,0);pole.add(arm);const lamp=new THREE.PointLight(0xffedc4,3,28);lamp.position.set(1.5,9.5,0);pole.add(lamp);pole.position.set(p.x,0,p.z);scene.add(pole)}}
 function rand(a,b){return a+Math.random()*(b-a)}
-let running=false,paused=false,gas=false,brake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now();
+let running=false,paused=false,gas=false,brake=false,left=false,right=false,speed=0,lap=1,elapsed=0,progress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0;
 const keys={};
 function reset(){running=true;paused=false;speed=0;progress=0;lateral=0;steer=0;lap=1;elapsed=0;gas=brake=left=right=false;$('start').classList.add('hidden');$('pause').classList.add('hidden');placeCar()}
 function placeCar(){const f=frameAt(progress),p=f.p.clone().addScaledVector(f.right,lateral);player.position.set(p.x,0,p.z);player.rotation.y=Math.atan2(f.tan.x,f.tan.z)+steer*.34}
-function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*210)+' km/h.'}
+function pauseGame(){if(!running)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent='Velocidade atual: '+Math.round(speed*220)+' km/h.'}
 $('play').onclick=reset;$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape')pauseGame()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{gas=brake=left=right=false;Object.keys(keys).forEach(k=>keys[k]=false)});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();({gas:()=>gas=true,brake:()=>brake=true,left:()=>left=true,right:()=>right=true})[k]();b.classList.add('active');if(b.setPointerCapture&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId)};const off=e=>{e.preventDefault();({gas:()=>gas=false,brake:()=>brake=false,left:()=>left=false,right:()=>right=false})[k]();b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
 function update(dt){if(!running||paused)return;elapsed+=dt;
 const throttle=gas||keys.w||keys.arrowup,stop=brake||keys.s||keys.arrowdown;const steerInput=(left||keys.a||keys.arrowleft?-1:0)+(right||keys.d||keys.arrowright?1:0);
-const acceleration=.31,drag=.012+speed*speed*.035,braking=stop?.72:0;
-speed=THREE.MathUtils.clamp(speed+(throttle?acceleration:0)*dt-drag*dt-braking*dt,0,1.12);
+const acceleration=.48,drag=.018+speed*speed*.075,braking=stop?1.15:0;
+// Aceleração progressiva, arrasto e freio proporcionais ao tempo, sem movimento automático.
+speed=THREE.MathUtils.clamp(speed+(throttle?acceleration:0)*dt-drag*dt-braking*dt,0,1.45);
 steer+=(steerInput-steer)*Math.min(1,dt*5.5);
+const previousProgress=progress;
 progress=(progress+speed*dt*(58/trackLength)+1)%1;
-lateral=THREE.MathUtils.clamp(lateral+steer*speed*dt*1.55,-6.6,6.6);
+lateral=THREE.MathUtils.clamp(lateral+steer*speed*dt*2.0,-6.7,6.7);
 if(Math.abs(lateral)>6.4)speed=Math.max(0,speed-.22*dt);
 placeCar();
-for(const r of rivals){r.t=(r.t+r.speed*dt*(.4+speed*.35))%1;const f=frameAt(r.t),p=f.p.clone().addScaledVector(f.right,r.lane);r.mesh.position.set(p.x,0,p.z);r.mesh.rotation.y=Math.atan2(f.tan.x,f.tan.z);r.mesh.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*3)}
-player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*5);
-const f=frameAt(progress),look=frameAt(progress+.012),target=new THREE.Vector3(f.p.x,2.2,f.p.z).addScaledVector(f.right,lateral);const forward=look.p.clone().sub(f.p).normalize();const desired=target.clone().addScaledVector(forward,-11).add(new THREE.Vector3(0,5.2,0));camera.position.lerp(desired,1-Math.exp(-dt*4.5));camera.lookAt(target.clone().addScaledVector(forward,9).add(new THREE.Vector3(0,1.2,0)));
-if(progress<.001&&elapsed>8)lap++;
-$('speed').textContent=Math.round(speed*210);$('lap').textContent=lap;$('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
+for(const r of rivals){r.t=(r.t+r.speed*dt*(.4+speed*.35))%1;const f=frameAt(r.t),p=f.p.clone().addScaledVector(f.right,r.lane);r.mesh.position.set(p.x,0,p.z);r.mesh.rotation.y=Math.atan2(f.tan.x,f.tan.z);r.mesh.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*5)}
+player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*8);
+const f=frameAt(progress),look=frameAt(progress+.014),target=new THREE.Vector3(f.p.x,2.2,f.p.z).addScaledVector(f.right,lateral);const forward=look.p.clone().sub(f.p).normalize();const desired=target.clone().addScaledVector(forward,-12.5).add(new THREE.Vector3(0,5.4,0));camera.position.lerp(desired,1-Math.exp(-dt*(3.2+speed*1.4)));cameraShake=speed>.8?Math.sin(elapsed*34)*speed*.025:0;camera.position.y+=cameraShake;camera.fov=THREE.MathUtils.damp(camera.fov,68+speed*9,3.5,dt);camera.updateProjectionMatrix();camera.lookAt(target.clone().addScaledVector(forward,10).add(new THREE.Vector3(0,1.15,0)));
+if(progress<previousProgress && elapsed>2)lap++;
+$('speed').textContent=Math.round(speed*220);$('lap').textContent=lap;$('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
 }
 function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);if(!running){const f=frameAt(0);camera.position.lerp(new THREE.Vector3(f.p.x+10,11,f.p.z-18),.01);camera.lookAt(f.p.x,0,f.p.z)}renderer.render(scene,camera);requestAnimationFrame(animate)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
