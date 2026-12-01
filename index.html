@@ -21,7 +21,7 @@
 <canvas id="trackMap" width="300" height="210" aria-label="Mapa do autódromo"></canvas>
 <div id="speedbox"><span id="speed">0</span><small>KM/H</small></div>
 <div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
-<div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Autódromo em circuito fechado, carro 3D, curvas, zebras, árvores laterais e túnel em uma reta. O motor começa desligado: acelere para sair.</p><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
+<div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Autódromo 3D ampliado, com retas longas, curvas para os dois lados, zebras, árvores, lago e túnel. O motor começa desligado: acelere para sair.</p><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
 <div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
 <script>
 window.__mdStarted = false;
@@ -61,15 +61,18 @@ const sun=new THREE.DirectionalLight(0xfff1d6,2.2);sun.position.set(-90,140,70);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const grass=mat(0x527d43),asphalt=mat(0x252a30,.96),white=mat(0xf0eee2),red=mat(0xd72e2e),barrier=mat(0xb9c0c4),dark=mat(0x10151a),glass= new THREE.MeshPhysicalMaterial({color:0x19394a,metalness:.35,roughness:.18,clearcoat:1}),rubber=mat(0x090b0d);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.35;ground.receiveShadow=true;scene.add(ground);
-// Circuito fechado e largo, com retas, curvas abertas e um miolo mais técnico.
-// Traçado contínuo de autódromo: duas retas longas e curvas amplas, sem cruzamentos ou miolo bloqueado.
+// Circuito ampliado: percurso mais longo, com sequências de curvas alternadas
+// para a direita e para a esquerda, retas de aceleração e sem cruzamentos.
 const points=[
- new THREE.Vector3(-145,0,55),new THREE.Vector3(-145,0,-35),new THREE.Vector3(-112,0,-92),
- new THREE.Vector3(-55,0,-120),new THREE.Vector3(35,0,-120),new THREE.Vector3(112,0,-92),
- new THREE.Vector3(148,0,-38),new THREE.Vector3(148,0,35),new THREE.Vector3(112,0,92),
- new THREE.Vector3(55,0,120),new THREE.Vector3(-35,0,120),new THREE.Vector3(-112,0,92)
+ new THREE.Vector3(-190,0,105),new THREE.Vector3(-195,0,25),new THREE.Vector3(-195,0,-65),
+ new THREE.Vector3(-175,0,-125),new THREE.Vector3(-125,0,-158),new THREE.Vector3(-75,0,-150),
+ new THREE.Vector3(-38,0,-112),new THREE.Vector3(18,0,-108),new THREE.Vector3(70,0,-148),
+ new THREE.Vector3(130,0,-158),new THREE.Vector3(185,0,-122),new THREE.Vector3(208,0,-62),
+ new THREE.Vector3(195,0,5),new THREE.Vector3(158,0,53),new THREE.Vector3(108,0,62),
+ new THREE.Vector3(62,0,30),new THREE.Vector3(12,0,18),new THREE.Vector3(-35,0,58),
+ new THREE.Vector3(-82,0,108),new THREE.Vector3(-140,0,132)
 ];
-const track=new THREE.CatmullRomCurve3(points,true,'catmullrom',.18);const trackLength=track.getLength(),N=900,roadWidth=18;
+const track=new THREE.CatmullRomCurve3(points,true,'catmullrom',.24);const trackLength=track.getLength(),N=900,roadWidth=18;
 function frameAt(t){const p=track.getPointAt((t%1+1)%1),tan=track.getTangentAt((t%1+1)%1).normalize(),right=new THREE.Vector3(tan.z,0,-tan.x).normalize();return {p,tan,right};}
 function ribbon(width,y,material,offset=0){const verts=[],indices=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);for(const side of [-1,1]){const v=f.p.clone().addScaledVector(f.right,side*width/2).addScaledVector(f.tan,offset);v.y+=y;verts.push(v.x,v.y,v.z)}if(i<N){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;scene.add(mesh);return mesh}
 ribbon(roadWidth+3,0.005,mat(0xb8b7aa));ribbon(roadWidth,0.045,asphalt); // asfalto separado do acostamento, sem camadas vermelhas sobrepostas
