@@ -244,7 +244,6 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
    const line=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.20,1.075,1.85),new THREE.Vector3(side*.28,1.105,1.48),new THREE.Vector3(side*.43,1.105,1.05),new THREE.Vector3(side*.52,1.075,.82)]);
    root.add(new THREE.Mesh(new THREE.TubeGeometry(line,18,.012,5,false),chrome));
   }
-  }
   // Emblema e placa traseira.
   const rearBadge=new THREE.Mesh(new THREE.CircleGeometry(.105,16),bowtieMat);rearBadge.position.set(0,.91,-2.13);root.add(rearBadge);
   const plate=new THREE.Mesh(new THREE.BoxGeometry(.58,.16,.035),mat(0xe5e8e9,.7));plate.position.set(0,.68,-2.17);root.add(plate);
