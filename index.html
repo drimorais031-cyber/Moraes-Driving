@@ -8,18 +8,20 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111b;color:#fff;font-family:Arial,system-ui,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font-weight:1000;letter-spacing:2px;text-shadow:0 2px 8px #000}.brand b{color:#42e7ff}.stats{display:flex;gap:7px}.box{background:#071522c9;border:1px solid #ffffff30;border-radius:11px;padding:7px 11px;min-width:66px;text-align:right;backdrop-filter:blur(7px)}.box small{display:block;color:#a9c1d1;font-size:9px;letter-spacing:1px}.box strong{font-size:19px;font-variant-numeric:tabular-nums}
-#trackMap{position:fixed;right:14px;top:78px;width:132px;height:92px;border:1px solid #ffffff45;border-radius:10px;background:#071522cf;z-index:2;pointer-events:none}\n#speedbox{position:fixed;left:14px;bottom:15px;background:#071522d9;border:1px solid #ffffff35;border-radius:14px;padding:8px 14px;pointer-events:none}#speed{font-size:38px;font-weight:1000}#speedbox small{display:block;color:#a9c1d1;font-size:10px;letter-spacing:2px}
-#controls{position:fixed;bottom:15px;right:14px;display:flex;gap:9px;align-items:flex-end}.pad{display:flex;gap:8px}.ctrl{width:clamp(55px,14vw,72px);height:clamp(55px,14vw,72px);border-radius:17px;border:1px solid #ffffff55;background:#071522c9;color:white;font-size:24px;font-weight:900;touch-action:none;user-select:none}.ctrl.gas{height:clamp(68px,17vw,88px);background:#087e9dcc;border-color:#56eaff;color:white;font-size:12px}.ctrl.brake{font-size:12px;color:#ffc66b}.ctrl.active{background:#22cde8;color:#00121b}
+#trackMap{position:fixed;right:14px;top:78px;width:132px;height:92px;border:1px solid #ffffff45;border-radius:10px;background:#071522cf;z-index:2;pointer-events:none}
+#speedbox{position:fixed;left:14px;top:78px;bottom:auto;background:#071522d9;border:1px solid #ffffff35;border-radius:14px;padding:8px 14px;pointer-events:none}#speed{font-size:38px;font-weight:1000}#speedbox small{display:block;color:#a9c1d1;font-size:10px;letter-spacing:2px}
+#controls{position:fixed;bottom:15px;left:14px;right:14px;display:flex;justify-content:space-between;gap:9px;align-items:flex-end}.pad{display:flex;gap:8px}.ctrl{width:clamp(55px,14vw,72px);height:clamp(55px,14vw,72px);border-radius:17px;border:1px solid #ffffff55;background:#071522c9;color:white;font-size:24px;font-weight:900;touch-action:none;user-select:none}.ctrl.gas{height:clamp(68px,17vw,88px);background:#087e9dcc;border-color:#56eaff;color:white;font-size:12px}.ctrl.brake{font-size:12px;color:#ffc66b}.ctrl.active{background:#22cde8;color:#00121b}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:#020812a8;padding:18px}.panel{width:min(430px,95vw);padding:28px 24px;border:1px solid #ffffff30;border-radius:22px;background:linear-gradient(145deg,#142a3aF5,#06111df5);text-align:center;box-shadow:0 20px 70px #000b}.eyebrow{color:#4deaff;font-size:11px;letter-spacing:3px;font-weight:900}h1{font-size:clamp(34px,9vw,54px);line-height:.95;margin:12px 0}h1 span{color:#4deaff}.panel p{color:#b8cbd7;font-size:14px;line-height:1.5}.primary{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(90deg,#1cc8e5,#74f0ff);color:#00121b;font-size:15px;font-weight:1000;letter-spacing:1px}.hint{font-size:11px!important;color:#91a7b8!important}
 .hidden{display:none!important}
-@media(min-width:850px){#controls{right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
+@media(min-width:850px){#controls{left:25px;right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
 </style>
 </head>
 <body>
 <div id="hud"><div class="brand">MORAES <b>DRIVING</b><div style="font-size:10px;color:#a9c1d1;letter-spacing:2px">AUTÓDROMO • 3D</div></div><div class="stats"><div class="box"><small>VOLTA</small><strong id="lap">1</strong></div><div class="box"><small>TEMPO</small><strong id="time">00:00</strong></div></div></div>
-<canvas id="trackMap" width="300" height="210" aria-label="Mapa do autódromo"></canvas>\n<div id="speedbox"><span id="speed">0</span><small>KM/H</small></div>
+<canvas id="trackMap" width="300" height="210" aria-label="Mapa do autódromo"></canvas>
+<div id="speedbox"><span id="speed">0</span><small>KM/H</small></div>
 <div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
-<div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Autódromo em circuito fechado, carro 3D, curvas, zebras, boxes, túnel, ponte e paisagem. O motor começa desligado: acelere para sair.</p><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
+<div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Autódromo em circuito fechado, carro 3D, curvas, zebras, árvores laterais e túnel em uma reta. O motor começa desligado: acelere para sair.</p><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
 <div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
 <script>
 window.__mdStarted = false;
@@ -86,7 +88,34 @@ const wheels=[];for(const x of [-1.08,1.08])for(const z of [-1.35,1.35]){const w
 const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.38),dark);spoiler.position.set(0,1.28,-1.9);root.add(spoiler);root.userData.wheels=wheels;return root}
 const player=makeCar(0x10bddd);scene.add(player);
 const rivals=[];for(let i=0;i<5;i++){const car=makeCar([0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e][i]);scene.add(car);rivals.push({mesh:car,t:(.12+i*.145)%1,lane:(i%2?1:-1)*2.1,speed:.012+(i%3)*.003})}
-// Área interna totalmente livre: sem árvores, prédios, pilares, pontes ou túnel.
+// Árvores posicionadas somente fora das barreiras, deixando o asfalto e a área de escape livres.
+const treeTrunk=mat(0x59412b),treeLeafA=mat(0x28603b),treeLeafB=mat(0x3c7040);
+for(let i=0;i<112;i++){
+ const t=i/112,f=frameAt(t),side=i%2?1:-1,dist=rand(29,58);
+ const p=f.p.clone().addScaledVector(f.right,side*dist);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,3.2,7),treeTrunk);
+ trunk.position.set(p.x,1.6,p.z);trunk.castShadow=true;scene.add(trunk);
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(rand(2.5,4.2),rand(6,9),7),i%3?treeLeafA:treeLeafB);
+ crown.position.set(p.x,6.2,p.z);crown.castShadow=true;scene.add(crown);
+}
+// Túnel de concreto atravessando uma das retas superiores. A faixa de rodagem permanece livre.
+function makeStraightTunnel(t0,t1){
+ const concrete=mat(0x737d82,.9),inside=mat(0x343e45,.95),count=18;
+ for(let i=0;i<=count;i++){
+  const f=frameAt(t0+(t1-t0)*i/count),yaw=Math.atan2(f.tan.x,f.tan.z);
+  for(const side of [-1,1]){
+   const wall=new THREE.Mesh(new THREE.BoxGeometry(.9,7.8,1.25),concrete);
+   const p=f.p.clone().addScaledVector(f.right,side*9.8);
+   wall.position.set(p.x,3.9,p.z);wall.rotation.y=yaw;wall.castShadow=true;scene.add(wall);
+  }
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(20.8,.9,1.5),concrete);
+  roof.position.set(f.p.x,8.15,f.p.z);roof.rotation.y=yaw;roof.castShadow=true;scene.add(roof);
+ }
+ const entrance=frameAt(t0),sign=new THREE.Mesh(new THREE.BoxGeometry(18,1.1,.55),inside);
+ sign.position.set(entrance.p.x,7.15,entrance.p.z);sign.rotation.y=Math.atan2(entrance.tan.x,entrance.tan.z);scene.add(sign);
+}
+makeStraightTunnel(.245,.335);
+
 function drawTrackMap(){
  const canvas=$('trackMap'),ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#10251d';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -121,7 +150,7 @@ speed=THREE.MathUtils.clamp(speed+(throttle?acceleration:0)*dt-drag*dt-braking*d
 steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
 // Direção altera o rumo real do carro. A pista não gira o carro automaticamente.
 const steeringAuthority=.22+Math.min(speed,1)*1.05;
-heading+=steer*steeringAuthority*dt*(speed>.025?1:0);
+heading-=steer*steeringAuthority*dt*(speed>.025?1:0);
 const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
 const oldPosition=player.position.clone();
 player.position.addScaledVector(forward,speed*43*dt);
