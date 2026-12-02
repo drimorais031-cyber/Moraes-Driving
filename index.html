@@ -51,6 +51,14 @@
  .menu-hotspot{left:2.2%;width:47.4%;height:7.5%}
  #menuStart{top:41.5%}#menuSettings{top:52.8%}#menuRanking{top:61.5%}#menuAbout{top:69.5%}#menuExit{top:77%;height:8%}
 }
+/* HUD mobile: GPS no canto superior direito e velocímetro no inferior esquerdo, sem sobreposição. */
+#trackMap{position:fixed!important;top:112px!important;right:14px!important;left:auto!important;bottom:auto!important;width:clamp(112px,30vw,150px)!important;height:clamp(78px,21vw,105px)!important}
+#speedbox{position:fixed!important;top:auto!important;right:auto!important;left:14px!important;bottom:112px!important;z-index:3!important}
+@media(max-width:520px){
+ #trackMap{top:112px!important;right:10px!important;width:112px!important;height:78px!important}
+ #speedbox{left:10px!important;bottom:112px!important;padding:7px 11px!important}
+ #speed{font-size:32px!important}
+}
 </style>
 </head>
 <body>
