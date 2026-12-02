@@ -34,7 +34,7 @@
 #podium.hidden{display:none!important}
 #pause .secondary{width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff55;border-radius:12px;background:#142b3b;color:#fff;font-weight:900}
 .hidden{display:none!important}
-@media(min-width:850px){#controls{left:25px;right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
+body.md-desktop #controls{display:none}@media(min-width:850px){#controls{left:25px;right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
 </style>
 </head>
 <body>
@@ -45,26 +45,44 @@
 <button id="pauseBtn" type="button">Ⅱ PAUSAR</button>
 <div id="raceSignal" class="hidden"><strong>LARGADA • MORAES DRIVING</strong><div class="signalLights"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Escolha seu carro. Cada modelo tem potência, velocidade final e comportamento próprios.</p><div class="car-picker"><label for="carSelect">MODELO DO CARRO</label><select id="carSelect"><option value="onix">Chevrolet Onix 1.4 LT</option><option value="golf">Volkswagen Golf GTI</option><option value="lancer">Mitsubishi Lancer Evolution X</option><option value="porsche">Porsche 911 Carrera</option></select><div class="car-specs"><div><small>POTÊNCIA</small><strong id="carPower">106 cv</strong></div><div><small>VELOCIDADE MÁX.</small><strong id="carMax">190 km/h</strong></div><div><small>TRAÇÃO / CURVAS</small><strong id="carGrip">Normal</strong></div></div></div><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
-<div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><button class="secondary" id="returnMenu">VOLTAR AO MENU INICIAL</button><p class="hint">Pressione ESC para pausar ou continuar.</p></div></div>
+<div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><button class="secondary" id="returnMenu">VOLTAR AO MENU INICIAL</button><p class="hint">Pressione P para pausar ou continuar.</p></div></div>
 <div class="overlay hidden" id="finish"><div class="panel"><div id="finishFlag">🏁</div><div class="eyebrow">FIM DE CORRIDA</div><h1 id="finishTitle">CHEGADA!</h1><p id="finishText">Resultado da corrida.</p><div class="podium hidden" id="podium"><div class="podiumStep second"><span>2</span><b id="podium2">RIVAL</b></div><div class="podiumStep first"><span>🏆 1</span><b>VOCÊ</b></div><div class="podiumStep third"><span>3</span><b id="podium3">RIVAL</b></div></div><button class="primary" id="finishMenu">VOLTAR AO MENU INICIAL</button></div></div>
 <script src="./localization.js"></script>
 <script>
 window.__mdStarted = false;
 window.mdCrazyReady = false;
 window.mdCrazyMuted = false;
+window.mdSceneReady = false;
+window.mdGameplayActive = false;
+window.mdCrazyInitPromise = null;
 window.mdInitCrazySDK = async function(){
-  if(window.mdCrazyInitStarted || !window.CrazyGames?.SDK) return;
-  window.mdCrazyInitStarted = true;
-  try {
-    await window.CrazyGames.SDK.init();
-    window.mdCrazyReady = true;
-    const game = window.CrazyGames.SDK.game;
-    window.mdCrazyMuted = !!game?.settings?.muteAudio;
-    if(game?.addSettingsChangeListener) game.addSettingsChangeListener(settings => { window.mdCrazyMuted = !!settings?.muteAudio; });
-  } catch(error) { console.info('CrazyGames SDK unavailable on this address:', error); }
+  if(window.mdCrazyInitPromise) return window.mdCrazyInitPromise;
+  if(!window.CrazyGames?.SDK) return;
+  window.mdCrazyInitPromise = (async()=>{
+    try {
+      await window.CrazyGames.SDK.init();
+      const sdk = window.CrazyGames.SDK;
+      window.mdCrazyReady = true;
+      const game = sdk.game;
+      window.mdCrazyMuted = !!game?.settings?.muteAudio;
+      if(game?.addSettingsChangeListener) game.addSettingsChangeListener(settings => { window.mdCrazyMuted = !!settings?.muteAudio; });
+      try {
+        const locale = sdk.user?.systemInfo?.locale || sdk.user?.systemInfo?.language;
+        if(locale && window.mdApplyPlatformLocale) window.mdApplyPlatformLocale(locale);
+        const deviceType = sdk.user?.systemInfo?.device?.type;
+        if(deviceType === 'desktop') document.body.classList.add('md-desktop');
+      } catch(infoError) { console.info('CrazyGames system info unavailable:', infoError); }
+      try { game?.loadingStart?.(); } catch(e) {}
+      if(window.mdSceneReady) try { game?.loadingStop?.(); } catch(e) {}
+      if(window.mdGameplayActive) try { game?.gameplayStart?.(); } catch(e) {}
+    } catch(error) { console.info('CrazyGames SDK unavailable on this address:', error); }
+  })();
+  return window.mdCrazyInitPromise;
 };
 if(window.CrazyGames?.SDK) window.mdInitCrazySDK();
 window.mdCrazyEvent = function(eventName){
+  if(eventName === 'gameplayStart') window.mdGameplayActive = true;
+  if(eventName === 'gameplayStop') window.mdGameplayActive = false;
   try {
     if(!window.mdCrazyReady) return;
     const game = window.CrazyGames.SDK.game;
@@ -465,7 +483,7 @@ $('finishMenu').addEventListener('click',()=>{
   });
  }catch(error){console.info('Anúncio indisponível:',error);returnToMenu()}
 });
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape')pauseGame()});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='p')pauseGame()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{gas=brake=left=right=false;Object.keys(keys).forEach(k=>keys[k]=false)});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();({gas:()=>gas=true,brake:()=>brake=true,handbrake:()=>handbrake=true,left:()=>left=true,right:()=>right=true})[k]();b.classList.add('active');if(b.setPointerCapture&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId)};const off=e=>{e.preventDefault();({gas:()=>gas=false,brake:()=>brake=false,handbrake:()=>handbrake=false,left:()=>left=false,right:()=>right=false})[k]();b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
 function update(dt){if(!running||paused)return;
@@ -543,6 +561,6 @@ $('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(
 }
 function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);if(!running){const f=frameAt(0);camera.position.lerp(new THREE.Vector3(f.p.x+10,11,f.p.z-18),.01);camera.lookAt(f.p.x,0,f.p.z)}renderer.render(scene,camera);requestAnimationFrame(animate)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-const f0=frameAt(0);heading=Math.atan2(f0.tan.x,f0.tan.z);player.position.set(f0.p.x,0,f0.p.z);player.rotation.y=heading;rivals.forEach(r=>{const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});camera.position.set(f0.p.x+10,11,f0.p.z-18);camera.lookAt(f0.p.x,0,f0.p.z);requestAnimationFrame(animate);
+const f0=frameAt(0);heading=Math.atan2(f0.tan.x,f0.tan.z);player.position.set(f0.p.x,0,f0.p.z);player.rotation.y=heading;rivals.forEach(r=>{const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});camera.position.set(f0.p.x+10,11,f0.p.z-18);camera.lookAt(f0.p.x,0,f0.p.z);window.mdSceneReady=true;if(window.mdCrazyReady){try{window.CrazyGames.SDK.game.loadingStop()}catch(e){}}requestAnimationFrame(animate);
 </script>
 </body></html>
