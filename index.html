@@ -43,12 +43,12 @@
 #start.md-art-menu #menuHotspots{display:block;position:absolute;inset:0;pointer-events:none}
 .menu-hotspot{position:absolute;left:2.2%;width:29%;height:9.2%;border:1px solid #75efff99;background:linear-gradient(105deg,rgba(2,15,28,.94),rgba(7,40,57,.78));color:#fff;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 18px;font-size:clamp(12px,1.5vw,19px);font-weight:950;letter-spacing:1.2px;text-shadow:0 2px 5px #000;box-shadow:0 5px 18px #0008;pointer-events:auto;cursor:pointer;border-radius:10px;backdrop-filter:blur(5px)}.menu-hotspot:active{transform:scale(.97);background:linear-gradient(105deg,#087c99,#0b3850)}.menu-hotspot span{font-size:1.35em;color:#56eaff}
 .menu-hotspot:focus-visible{outline:3px solid #ffe000;outline-offset:2px}
-#menuStart{top:41.5%}#menuSettings{top:52.8%}#menuRanking{top:61.5%}#menuAbout{top:69.5%}#menuExit{top:77%;height:8%}
+#menuStart{top:39%}#menuSettings{top:50%}#menuRanking{top:61%}#menuAbout{top:72%}#menuExit{top:83%;height:7.5%}
 #menuInfo{z-index:12}
 @media(max-aspect-ratio:4/5){
  #start.md-art-menu{background-size:auto 100%;background-position:center}
  #menuHotspots{width:min(100vw,61.2vh);left:0;right:auto}
- .menu-hotspot{left:2.2%;width:47.4%;height:8.9%}
+ .menu-hotspot{left:2.2%;width:47.4%;height:7.5%}
  #menuStart{top:41.5%}#menuSettings{top:52.8%}#menuRanking{top:61.5%}#menuAbout{top:69.5%}#menuExit{top:77%;height:8%}
 }
 </style>
@@ -153,7 +153,7 @@ const menuInfo=(title,body)=>{$('menuInfoTitle').textContent=title;$('menuInfoTe
 $('menuInfoClose').addEventListener('click',()=>$('menuInfo').classList.add('hidden'));
 $('menuSettings').addEventListener('click',()=>menuInfo('CONFIGURAÇÕES','Use W / A / S / D ou as setas no computador. No celular, use os controles na tela. O botão de pausa fica disponível durante a corrida.'));
 $('menuRanking').addEventListener('click',()=>menuInfo('RANKING','O ranking local será exibido aqui. Complete as corridas para registrar seus resultados.'));
-$('menuAbout').addEventListener('click',()=>menuInfo('SOBRE','Moraes Driving é um jogo de corrida 3D independente. Escolha seu carro, dispute três voltas e vença os rivais.'));
+$('menuAbout').addEventListener('click',()=>menuInfo('SOBRE','Moraes Driving é um jogo independente desenvolvido por Adriano Aldivino Morais, acadêmico de Engenharia de Software. Escolha seu carro, dispute três voltas e vença os rivais.'));
 $('menuExit').addEventListener('click',()=>menuInfo('ATÉ LOGO!','Você pode fechar esta aba para sair do jogo.'));
 $('menuStart').addEventListener('click',()=>$('play').click());
 const menuArt=new Image();menuArt.onload=()=>{$('start').classList.add('md-art-menu')};menuArt.onerror=()=>console.warn('Imagem 1796243337835.jpg ainda não está no repositório; mantendo menu alternativo.');menuArt.src='./1796243337835.jpg';
