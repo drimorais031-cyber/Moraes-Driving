@@ -36,8 +36,8 @@
 .hidden{display:none!important}
 #hud,#trackMap,#speedbox,#controls,#pauseBtn,#raceSignal{z-index:2}body:not(.md-racing) #hud,body:not(.md-racing) #trackMap,body:not(.md-racing) #speedbox,body:not(.md-racing) #controls{display:none!important}body.md-racing #start{display:none!important}body.md-desktop #controls{display:none}@media(min-width:850px){#controls{left:25px;right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
 
-/* Menu de arte original: a imagem 1796242526283.jpg fica como fundo; hotspots mantêm os botões acessíveis. */
-#start.md-art-menu{padding:0;background:#090d14 url('./1796242526283.jpg') center center/100% 100% no-repeat;display:block}
+/* Menu de arte original: a imagem 1796243337835.jpg fica como fundo; hotspots mantêm os botões acessíveis. */
+#start.md-art-menu{padding:0;background:#090d14 url('./1796243337835.jpg') center center/100% 100% no-repeat;display:block}
 #start.md-art-menu .panel{display:none!important}
 #menuHotspots{display:none}
 #start.md-art-menu #menuHotspots{display:block;position:absolute;inset:0;pointer-events:none}
@@ -156,7 +156,7 @@ $('menuRanking').addEventListener('click',()=>menuInfo('RANKING','O ranking loca
 $('menuAbout').addEventListener('click',()=>menuInfo('SOBRE','Moraes Driving é um jogo de corrida 3D independente. Escolha seu carro, dispute três voltas e vença os rivais.'));
 $('menuExit').addEventListener('click',()=>menuInfo('ATÉ LOGO!','Você pode fechar esta aba para sair do jogo.'));
 $('menuStart').addEventListener('click',()=>$('play').click());
-const menuArt=new Image();menuArt.onload=()=>{$('start').classList.add('md-art-menu')};menuArt.onerror=()=>console.warn('Imagem 1796242526283.jpg ainda não está no repositório; mantendo menu alternativo.');menuArt.src='./1796242526283.jpg';
+const menuArt=new Image();menuArt.onload=()=>{$('start').classList.add('md-art-menu')};menuArt.onerror=()=>console.warn('Imagem 1796243337835.jpg ainda não está no repositório; mantendo menu alternativo.');menuArt.src='./1796243337835.jpg';
 
 // O botão é conectado antes de construir pista, árvores e carros. Assim,
 // um erro tardio na cena não deixa o menu sem ação.
