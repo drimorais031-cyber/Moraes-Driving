@@ -8,7 +8,7 @@
       start:"LIGAR MOTOR E CORRER",
       hint:"CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.\nPC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.",
       pause:"Ⅱ PAUSAR", paused:"CORRIDA PAUSADA", boxes:"BOXES", resume:"VOLTAR À PISTA",
-      menu:"VOLTAR AO MENU INICIAL", esc:"Pressione ESC para pausar ou continuar.",
+      menu:"VOLTAR AO MENU INICIAL", esc:"Pressione P para pausar ou continuar.",
       finish:"FIM DE CORRIDA", win:"VOCÊ VENCEU!", race:"LARGADA • MORAES DRIVING",
       brake:"FREIO", handbrake:"FREIO DE MÃO", gas:"ACELERAR ▲",
       cars:["Chevrolet Onix 1.4 LT","Volkswagen Golf GTI","Mitsubishi Lancer Evolution X","Porsche 911 Carrera"]
@@ -21,7 +21,7 @@
       start:"START ENGINE & RACE",
       hint:"MOBILE: hold ACCELERATE and use ◀ ▶ to steer. Brake to slow down.\nPC: W / ↑ accelerate, S / ↓ brake, A / D or ← / → steer.",
       pause:"Ⅱ PAUSE", paused:"RACE PAUSED", boxes:"PIT STOP", resume:"RESUME RACE",
-      menu:"BACK TO MAIN MENU", esc:"Press ESC to pause or resume.",
+      menu:"BACK TO MAIN MENU", esc:"Press P to pause or resume.",
       finish:"RACE FINISHED", win:"YOU WIN!", race:"START • MORAES DRIVING",
       brake:"BRAKE", handbrake:"HANDBRAKE", gas:"ACCELERATE ▲",
       cars:["Chevrolet Onix 1.4 LT","Volkswagen Golf GTI","Mitsubishi Lancer Evolution X","Porsche 911 Carrera"]
@@ -57,6 +57,12 @@
     set('[data-k="handbrake"]',t.handbrake);
     set('[data-k="gas"]',t.gas);
     const btn=$("mdLanguageButton"); if(btn) btn.textContent=t.button;
+  };
+  window.mdApplyPlatformLocale = locale => {
+    const value = String(locale || "").toLowerCase();
+    language = value.startsWith("pt") ? "pt" : "en";
+    window.mdLanguage = language;
+    apply();
   };
   window.mdLanguage = language;
   window.mdTranslate = key => dictionaries[language][key] || key;
