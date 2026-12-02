@@ -506,18 +506,12 @@ function finishRace(){if(playerFinished)return;window.mdCrazyEvent('gameplayStop
 $('resume').onclick=()=>{paused=false;window.mdCrazyEvent('gameplayStart');$('pause').classList.add('hidden')};
 $('pauseBtn').addEventListener('click',pauseGame);
 $('returnMenu').addEventListener('click',returnToMenu);
-$('finishMenu').addEventListener('click',()=>{
- const ad=window.CrazyGames?.SDK?.ad;
- if(!window.mdCrazyReady||typeof ad?.requestAd!=='function'){returnToMenu();return}
- try{
-  ad.requestAd('midgame',{
-   adStarted:()=>{},
-   adFinished:()=>returnToMenu(),
-   adError:()=>returnToMenu()
-  });
- }catch(error){console.info('Anúncio indisponível:',error);returnToMenu()}
-});
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='p')pauseGame()});
+$('finishMenu').addEventListener('click',event=>{
+  event.preventDefault();
+  // A volta ao menu não depende da resposta de um anúncio.
+  returnToMenu();
+ });
+ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='p')pauseGame()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{gas=brake=left=right=false;Object.keys(keys).forEach(k=>keys[k]=false)});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();({gas:()=>gas=true,brake:()=>brake=true,handbrake:()=>handbrake=true,left:()=>left=true,right:()=>right=true})[k]();b.classList.add('active');if(b.setPointerCapture&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId)};const off=e=>{e.preventDefault();({gas:()=>gas=false,brake:()=>brake=false,handbrake:()=>handbrake=false,left:()=>left=false,right:()=>right=false})[k]();b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
 function update(dt){if(!running||paused)return;
