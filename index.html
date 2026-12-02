@@ -35,6 +35,22 @@
 #pause .secondary{width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff55;border-radius:12px;background:#142b3b;color:#fff;font-weight:900}
 .hidden{display:none!important}
 #hud,#trackMap,#speedbox,#controls,#pauseBtn,#raceSignal{z-index:2}body:not(.md-racing) #hud,body:not(.md-racing) #trackMap,body:not(.md-racing) #speedbox,body:not(.md-racing) #controls{display:none!important}body.md-racing #start{display:none!important}body.md-desktop #controls{display:none}@media(min-width:850px){#controls{left:25px;right:25px;bottom:22px}.ctrl{width:72px;height:72px}.ctrl.gas{height:88px}}
+
+/* Menu de arte original: a imagem menu.jpg fica como fundo; hotspots mantêm os botões acessíveis. */
+#start.md-art-menu{padding:0;background:#090d14 url('./menu.jpg') center center/100% 100% no-repeat;display:block}
+#start.md-art-menu .panel{display:none!important}
+#menuHotspots{display:none}
+#start.md-art-menu #menuHotspots{display:block;position:absolute;inset:0;pointer-events:none}
+.menu-hotspot{position:absolute;left:2.2%;width:29%;height:9.2%;border:0;background:transparent;pointer-events:auto;cursor:pointer;border-radius:12px}
+.menu-hotspot:focus-visible{outline:3px solid #ffe000;outline-offset:2px}
+#menuStart{top:40.5%}#menuSettings{top:52.2%}#menuRanking{top:63.8%}#menuAbout{top:75.3%}#menuExit{top:86.8%;height:8%}
+#menuInfo{z-index:12}
+@media(max-aspect-ratio:4/5){
+ #start.md-art-menu{background-size:auto 100%;background-position:center}
+ #menuHotspots{width:min(100vw,61.2vh);left:0;right:auto}
+ .menu-hotspot{left:2.2%;width:47.4%;height:8.9%}
+ #menuStart{top:40.5%}#menuSettings{top:52.2%}#menuRanking{top:63.8%}#menuAbout{top:75.3%}#menuExit{top:86.8%;height:8%}
+}
 </style>
 </head>
 <body>
@@ -44,7 +60,8 @@
 <div id="controls"><div class="pad"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="pad"><button class="ctrl brake" data-k="brake">FREIO</button><button class="ctrl handbrake" data-k="handbrake">FREIO<br>DE MÃO</button><button class="ctrl gas" data-k="gas">ACELERAR<br>▲</button></div></div>
 <button id="pauseBtn" type="button">Ⅱ PAUSAR</button>
 <div id="raceSignal" class="hidden"><strong>LARGADA • MORAES DRIVING</strong><div class="signalLights"><i></i><i></i><i></i><i></i><i></i></div></div>
-<div class="overlay" id="start"><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Escolha seu carro. Cada modelo tem potência, velocidade final e comportamento próprios.</p><div class="car-picker"><label for="carSelect">MODELO DO CARRO</label><select id="carSelect"><option value="onix">Chevrolet Onix 1.4 LT</option><option value="golf">Volkswagen Golf GTI</option><option value="lancer">Mitsubishi Lancer Evolution X</option><option value="porsche">Porsche 911 Carrera</option></select><div class="car-specs"><div><small>POTÊNCIA</small><strong id="carPower">106 cv</strong></div><div><small>VELOCIDADE MÁX.</small><strong id="carMax">190 km/h</strong></div><div><small>TRAÇÃO / CURVAS</small><strong id="carGrip">Normal</strong></div></div></div><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
+<div class="overlay" id="start"><div id="menuHotspots" aria-label="Menu principal"><button class="menu-hotspot" id="menuStart" aria-label="Iniciar jogo"></button><button class="menu-hotspot" id="menuSettings" aria-label="Configurações"></button><button class="menu-hotspot" id="menuRanking" aria-label="Ranking"></button><button class="menu-hotspot" id="menuAbout" aria-label="Sobre"></button><button class="menu-hotspot" id="menuExit" aria-label="Sair"></button></div><div class="panel"><div class="eyebrow">SIMULADOR DE CORRIDA 3D</div><h1>MORAES<br><span>DRIVING</span></h1><p>Escolha seu carro. Cada modelo tem potência, velocidade final e comportamento próprios.</p><div class="car-picker"><label for="carSelect">MODELO DO CARRO</label><select id="carSelect"><option value="onix">Chevrolet Onix 1.4 LT</option><option value="golf">Volkswagen Golf GTI</option><option value="lancer">Mitsubishi Lancer Evolution X</option><option value="porsche">Porsche 911 Carrera</option></select><div class="car-specs"><div><small>POTÊNCIA</small><strong id="carPower">106 cv</strong></div><div><small>VELOCIDADE MÁX.</small><strong id="carMax">190 km/h</strong></div><div><small>TRAÇÃO / CURVAS</small><strong id="carGrip">Normal</strong></div></div></div><button class="primary" id="play">LIGAR MOTOR E CORRER</button><p class="hint">CELULAR: segure ACELERAR e use ◀ ▶ para virar. Freio reduz a velocidade.<br>PC: W / ↑ acelera, S / ↓ freia, A / D ou ← / → vira.</p></div></div>
+<div class="overlay hidden" id="menuInfo"><div class="panel"><div class="eyebrow">MORAES DRIVING</div><h1 id="menuInfoTitle">INFORMAÇÕES</h1><p id="menuInfoText"></p><button class="primary" id="menuInfoClose">VOLTAR AO MENU</button></div></div>
 <div class="overlay hidden" id="pause"><div class="panel"><div class="eyebrow">CORRIDA PAUSADA</div><h1>BOXES</h1><p id="pauseText">Velocidade zerada.</p><button class="primary" id="resume">VOLTAR À PISTA</button><button class="secondary" id="returnMenu">VOLTAR AO MENU INICIAL</button><p class="hint">Pressione P para pausar ou continuar.</p></div></div>
 <div class="overlay hidden" id="finish"><div class="panel"><div id="finishFlag">🏁</div><div class="eyebrow">FIM DE CORRIDA</div><h1 id="finishTitle">CHEGADA!</h1><p id="finishText">Resultado da corrida.</p><div class="podium hidden" id="podium"><div class="podiumStep second"><span>2</span><b id="podium2">RIVAL</b></div><div class="podiumStep first"><span>🏆 1</span><b>VOCÊ</b></div><div class="podiumStep third"><span>3</span><b id="podium3">RIVAL</b></div></div><button class="primary" id="finishMenu">VOLTAR AO MENU INICIAL</button></div></div>
 <script src="./localization.js"></script>
@@ -132,6 +149,15 @@ try {
  }
 }
 const $=id=>document.getElementById(id);
+const menuInfo=(title,body)=>{$('menuInfoTitle').textContent=title;$('menuInfoText').textContent=body;$('menuInfo').classList.remove('hidden')};
+$('menuInfoClose').addEventListener('click',()=>$('menuInfo').classList.add('hidden'));
+$('menuSettings').addEventListener('click',()=>menuInfo('CONFIGURAÇÕES','Use W / A / S / D ou as setas no computador. No celular, use os controles na tela. O botão de pausa fica disponível durante a corrida.'));
+$('menuRanking').addEventListener('click',()=>menuInfo('RANKING','O ranking local será exibido aqui. Complete as corridas para registrar seus resultados.'));
+$('menuAbout').addEventListener('click',()=>menuInfo('SOBRE','Moraes Driving é um jogo de corrida 3D independente. Escolha seu carro, dispute três voltas e vença os rivais.'));
+$('menuExit').addEventListener('click',()=>menuInfo('ATÉ LOGO!','Você pode fechar esta aba para sair do jogo.'));
+$('menuStart').addEventListener('click',()=>$('play').click());
+const menuArt=new Image();menuArt.onload=()=>{$('start').classList.add('md-art-menu')};menuArt.onerror=()=>console.warn('Imagem menu.jpg ainda não está no repositório; mantendo menu alternativo.');menuArt.src='./menu.jpg';
+
 // O botão é conectado antes de construir pista, árvores e carros. Assim,
 // um erro tardio na cena não deixa o menu sem ação.
 $('play').addEventListener('click', event=>{
