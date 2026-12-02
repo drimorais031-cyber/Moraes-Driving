@@ -1,0 +1,65 @@
+name: CrazyGames HTML5 package
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'localization.js'
+      - '.github/workflows/crazygames-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+      - name: Check inline JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items=[]
+                  self.current=None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs=dict(attrs)
+                      if "src" not in attrs:
+                          self.current=(attrs.get("type",""), [])
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current[1].append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.items.append(self.current)
+                      self.current=None
+          parser=Scripts()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          for i,(kind,parts) in enumerate(parser.items):
+              suffix=".mjs" if kind=="module" else ".js"
+              Path(f"/tmp/md-inline-{i}{suffix}").write_text("".join(parts),encoding="utf-8")
+          print(f"Extracted {len(parser.items)} inline script(s)")
+          PY
+          for file in /tmp/md-inline-*.js /tmp/md-inline-*.mjs; do
+            [ -f "$file" ] || continue
+            node --check "$file"
+          done
+          node --check localization.js
+      - name: Build upload package
+        run: |
+          mkdir -p dist
+          cp index.html localization.js dist/
+          (cd dist && zip -9 ../Moraes-Driving-CrazyGames.zip index.html localization.js)
+      - name: Upload CrazyGames package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moraes-Driving-CrazyGames
+          path: Moraes-Driving-CrazyGames.zip
+          if-no-files-found: error
+          retention-days: 30
