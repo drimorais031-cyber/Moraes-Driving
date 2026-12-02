@@ -392,16 +392,17 @@ const startSignal={group:new THREE.Group(),lamps:[]};
  const postMat=new THREE.MeshStandardMaterial({color:0x202b34,metalness:.72,roughness:.32});
  const caseMat=new THREE.MeshStandardMaterial({color:0x111820,metalness:.48,roughness:.38});
  const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,4.5,12),postMat);
- post.position.set(f.p.x+f.right.x*12.2,2.25,f.p.z+f.right.z*12.2);startSignal.group.add(post);
+ post.position.set(f.p.x-f.right.x*11.2,2.25,f.p.z-f.right.z*11.2);startSignal.group.add(post);
  const housing=new THREE.Mesh(new THREE.BoxGeometry(5.4,1.35,.72),caseMat);
- housing.position.set(f.p.x+f.right.x*12.2,4.15,f.p.z+f.right.z*12.2);
- housing.rotation.y=yaw+Math.PI/2;startSignal.group.add(housing);
+ housing.position.set(f.p.x-f.right.x*11.2,4.15,f.p.z-f.right.z*11.2);
+ // Face das lâmpadas voltada para a câmera que acompanha a largada.
+ housing.rotation.y=yaw-Math.PI/2;startSignal.group.add(housing);
  for(let i=0;i<5;i++){
   const lampMat=new THREE.MeshStandardMaterial({color:0x351014,emissive:0x170306,emissiveIntensity:.35});
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.39,20,14),lampMat);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),lampMat);
   const x=(i-2)*.91;
   lamp.position.set(x,0,.405);housing.add(lamp);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.43,.065,8,24),new THREE.MeshStandardMaterial({color:0x75808a,metalness:.8,roughness:.25}));
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.52,.07,8,24),new THREE.MeshStandardMaterial({color:0x75808a,metalness:.8,roughness:.25}));
   rim.position.copy(lamp.position);rim.position.z+=.015;housing.add(rim);
   startSignal.lamps.push(lamp);
  }
@@ -570,13 +571,18 @@ if(cutsceneElapsed<7.2){
 }
 if(!raceReady){
  countdownElapsed+=dt;
- // Cinco luzes vermelhas acendem em sequência; depois todas ficam verdes.
+ // Enquadramento dedicado: mantém o sinaleiro e a fila de carros visíveis durante a contagem.
+ const signalLook=player.position.clone().add(new THREE.Vector3(0,2.8,0));
+ const signalCamera=player.position.clone().add(new THREE.Vector3(17,8,17));
+ camera.position.lerp(signalCamera,1-Math.exp(-dt*2.8));
+ camera.lookAt(signalLook);
+ // As cinco luzes vermelhas acendem em sequência e permanecem acesas até o verde.
  startSignal.lamps.forEach((lamp,i)=>{
-  const red=countdownElapsed>=i*.78&&countdownElapsed<5.15;
+  const red=countdownElapsed>=i*.72&&countdownElapsed<5.15;
   const green=countdownElapsed>=5.15&&countdownElapsed<5.95;
   lamp.material.color.setHex(green?0x20ee77:red?0xff2020:0x351014);
   lamp.material.emissive.setHex(green?0x087b35:red?0x990b12:0x170306);
-  lamp.material.emissiveIntensity=green?1.7:red?1.45:.35;
+  lamp.material.emissiveIntensity=green?2.8:red?2.6:.2;
  });
  if(countdownElapsed>=5.95){raceReady=true;window.mdCrazyEvent('gameplayStart')}
  else return;
