@@ -206,16 +206,16 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),grass);ground.rot
 const points=[
  // A largada fica no centro de uma reta longa; os pontos antes e depois
  // mantêm a tangente alinhada para a grade não nascer em uma curva.
- new THREE.Vector3(-195,0,80),new THREE.Vector3(-195,0,0),new THREE.Vector3(-195,0,-75),
- new THREE.Vector3(-175,0,-135),new THREE.Vector3(-125,0,-168),new THREE.Vector3(-75,0,-160),
- new THREE.Vector3(-38,0,-122),new THREE.Vector3(18,0,-118),new THREE.Vector3(70,0,-158),
- new THREE.Vector3(130,0,-168),new THREE.Vector3(185,0,-132),new THREE.Vector3(208,0,-72),
- new THREE.Vector3(195,0,-5),new THREE.Vector3(158,0,43),new THREE.Vector3(108,0,52),
- new THREE.Vector3(62,0,20),new THREE.Vector3(12,0,8),new THREE.Vector3(-35,0,48),
- new THREE.Vector3(-82,0,98),new THREE.Vector3(-140,0,122),
- new THREE.Vector3(-195,0,145),new THREE.Vector3(-195,0,120)
+ new THREE.Vector3(-215,0,85),new THREE.Vector3(-215,0,0),new THREE.Vector3(-215,0,-80),
+ new THREE.Vector3(-198,0,-135),new THREE.Vector3(-155,0,-175),new THREE.Vector3(-95,0,-185),
+ new THREE.Vector3(-35,0,-170),new THREE.Vector3(25,0,-180),new THREE.Vector3(90,0,-190),
+ new THREE.Vector3(155,0,-165),new THREE.Vector3(205,0,-120),new THREE.Vector3(225,0,-55),
+ new THREE.Vector3(215,0,15),new THREE.Vector3(180,0,75),new THREE.Vector3(125,0,105),
+ new THREE.Vector3(65,0,105),new THREE.Vector3(5,0,95),new THREE.Vector3(-55,0,105),
+ new THREE.Vector3(-115,0,140),new THREE.Vector3(-175,0,155),
+ new THREE.Vector3(-215,0,150),new THREE.Vector3(-215,0,120)
 ];
-const track=new THREE.CatmullRomCurve3(points,true,'catmullrom',.24);const trackLength=track.getLength(),N=900,roadWidth=18;
+const track=new THREE.CatmullRomCurve3(points,true,'catmullrom',.42);const trackLength=track.getLength(),N=900,roadWidth=18;
 function frameAt(t){const p=track.getPointAt((t%1+1)%1),tan=track.getTangentAt((t%1+1)%1).normalize(),right=new THREE.Vector3(tan.z,0,-tan.x).normalize();return {p,tan,right};}
 function ribbon(width,y,material,offset=0){const verts=[],indices=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);for(const side of [-1,1]){const v=f.p.clone().addScaledVector(f.right,side*width/2).addScaledVector(f.tan,offset);v.y+=y;verts.push(v.x,v.y,v.z)}if(i<N){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;scene.add(mesh);return mesh}
 ribbon(roadWidth+3,0.005,mat(0xb8b7aa));ribbon(roadWidth,0.045,asphalt); // asfalto separado do acostamento, sem camadas vermelhas sobrepostas
@@ -514,7 +514,7 @@ function makeStraightTunnel(t0,t1){
  const entrance=frameAt(t0),sign=new THREE.Mesh(new THREE.BoxGeometry(18,1.1,.55),inside);
  sign.position.set(entrance.p.x,7.15,entrance.p.z);sign.rotation.y=Math.atan2(entrance.tan.x,entrance.tan.z);scene.add(sign);
 }
-makeStraightTunnel(.245,.335);
+// Estrutura de túnel removida para manter a pista totalmente livre.
 
 function drawTrackMap(){
  const canvas=$('trackMap'),ctx=canvas.getContext('2d');if(!ctx)return;
