@@ -725,8 +725,9 @@ for(const r of rivals){
  const paceAdjustment=THREE.MathUtils.clamp(gap*.004,-r.baseSpeed*.16,r.baseSpeed*.16);r.speed=THREE.MathUtils.clamp(r.baseSpeed+paceAdjustment,r.minSpeed,r.maxSpeed);
  if(!r.finished){
   const oldT=r.t;r.t=(r.t+r.speed*dt)%1;
-  if(r.t>.12)r.armed=true;
-  if(r.armed&&oldT>.98&&r.t<.02)r.laps++;
+  // A primeira passagem pela linha apenas libera a contagem; não vale como volta.
+  // Rivais largam antes da linha, então precisam completar uma volta inteira antes de marcar 1/3.
+  if(oldT>.98&&r.t<.02){if(r.armed)r.laps++;else r.armed=true;}
   if(r.laps>=3){r.finished=true;r.finishTime=elapsed;r.t=0;r.speed=0;}
  }
  const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);
