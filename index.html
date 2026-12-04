@@ -319,7 +319,7 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  const isOnix=profile===carModels.onix,isGolf=profile===carModels.golf;
  // Cada carro recebe uma silhueta própria, com proporções reconhecíveis.
  const bodySections=isOnix?
-  [[-2.12,.70,.48,.79],[-1.98,.91,.43,.98],[-1.55,1.00,.42,1.06],[-.95,1.035,.42,1.09],[.78,1.035,.43,1.055],[1.48,.96,.46,.98],[1.92,.80,.50,.83],[2.08,.70,.54,.75]]:
+  [[-2.16,.76,.49,.88],[-2.08,.91,.44,1.00],[-1.82,1.00,.42,1.075],[-1.28,1.045,.41,1.105],[-.42,1.055,.42,1.10],[.72,1.045,.43,1.055],[1.35,1.00,.46,.99],[1.78,.91,.49,.91],[2.04,.79,.53,.84],[2.14,.70,.57,.78]]:
   isCoupe?
   [[-2.05,.72,.43,.70],[-1.82,.94,.40,.88],[-1.30,1.02,.39,.94],[.35,1.02,.40,.92],[1.35,.94,.42,.83],[1.88,.78,.46,.70],[2.02,.66,.49,.64]]:
   isSedan?
@@ -329,11 +329,11 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
   [[-2.12,.72,.48,.78],[-1.88,.96,.43,.97],[-1.12,1.04,.42,1.08],[.78,1.04,.43,1.05],[1.62,.94,.46,.93],[2.04,.76,.51,.77]];
  sectionMesh(bodySections,paint);
  // Cabine individual: Onix e Golf altos, Lancer sedã e Porsche bem baixo.
- const cabinFront=isCoupe?.62:(isOnix?.82:(isGolf?.76:.83));
- const cabinRear=isCoupe?-1.05:(isOnix?-1.30:(isGolf?-1.28:-1.15));
- const roofFront=isCoupe?.24:(isOnix?.34:(isGolf?.28:.38));
- const roofRear=isCoupe?-.88:(isOnix?-.96:(isGolf?-.98:-.78));
- const roofHeight=isCoupe?1.36:1.65;
+ const cabinFront=isCoupe?.62:(isOnix?.76:(isGolf?.76:.83));
+ const cabinRear=isCoupe?-1.05:(isOnix?-1.48:(isGolf?-1.28:-1.15));
+ const roofFront=isCoupe?.24:(isOnix?.20:(isGolf?.28:.38));
+ const roofRear=isCoupe?-.88:(isOnix?-1.12:(isGolf?-.98:-.78));
+ const roofHeight=isCoupe?1.36:(isOnix?1.72:1.65);
  sectionMesh([[cabinRear,.82,1.00,1.10],[cabinRear+.16,.79,1.00,roofHeight-.12],[roofRear,.65,roofHeight-.05,roofHeight],[roofFront,.65,roofHeight-.05,roofHeight],[cabinFront,.82,1.00,1.12]],paint);
  // Vidros laterais em painéis trapezoidais individuais.
  function panel(points,material){
@@ -341,16 +341,25 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  }
  const sideGlass=new THREE.MeshPhysicalMaterial({color:0x142d3b,metalness:.28,roughness:.16,clearcoat:1});
  for(const s of [-1,1]){
-  panel([[s*.835,1.12,.67],[s*.655,1.59,.34],[s*.655,1.59,-.72],[s*.835,1.12,-1.02]],sideGlass);
-  // Colunas laterais estreitas para dar leitura de carro real.
-  for(const z of [-.98,-.18,.58]){
-   const pillar=new THREE.Mesh(new THREE.BoxGeometry(.065,.52,.075),trim);pillar.position.set(s*.77,1.36,z);pillar.rotation.x=s*.12;root.add(pillar);
+  if(isOnix){
+   // Janelas próprias do Onix hatch: vidro dianteiro alto, coluna B e vidro traseiro amplo.
+   panel([[s*.835,1.12,.62],[s*.665,1.66,.18],[s*.665,1.66,-.48],[s*.835,1.13,-.55]],sideGlass);
+   panel([[s*.835,1.13,-.64],[s*.665,1.66,-.57],[s*.665,1.66,-1.12],[s*.835,1.13,-1.43]],sideGlass);
+   const belt=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,1.92),trim);belt.position.set(s*.846,1.105,-.35);root.add(belt);
+   for(const z of [-1.02,-.52,.55]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.07,.59,.085),trim);pillar.position.set(s*.755,1.405,z);root.add(pillar);}
+  }else{
+   panel([[s*.835,1.12,.67],[s*.655,1.59,.34],[s*.655,1.59,-.72],[s*.835,1.12,-1.02]],sideGlass);
+   for(const z of [-.98,-.18,.58]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.065,.52,.075),trim);pillar.position.set(s*.77,1.36,z);pillar.rotation.x=s*.12;root.add(pillar);}
   }
   const mirror=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),paint);mirror.scale.set(1,.65,1.15);mirror.position.set(s*.99,1.18,.48);root.add(mirror);
  }
- // Para-brisas dianteiro e vidro traseiro inclinados.
- panel([[-.73,1.12,.78],[.73,1.12,.78],[.59,1.57,.36],[-.59,1.57,.36]],sideGlass);
- panel([[-.73,1.12,-1.13],[.73,1.12,-1.13],[.59,1.57,-.78],[-.59,1.57,-.78]],sideGlass);
+ if(isOnix){
+  panel([[-.73,1.13,.76],[.73,1.13,.76],[.59,1.66,.18],[-.59,1.66,.18]],sideGlass);
+  panel([[-.73,1.13,-1.48],[.73,1.13,-1.48],[.59,1.66,-1.12],[-.59,1.66,-1.12]],sideGlass);
+ }else{
+  panel([[-.73,1.12,.78],[.73,1.12,.78],[.59,1.57,.36],[-.59,1.57,.36]],sideGlass);
+  panel([[-.73,1.12,-1.13],[.73,1.12,-1.13],[.59,1.57,-.78],[-.59,1.57,-.78]],sideGlass);
+ }
  // Grade dianteira, entradas de ar, para-choques e difusor traseiro.
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.82,.22,.075),trim);grille.position.set(0,.76,2.09);root.add(grille);
  for(const s of [-1,1]){
@@ -415,8 +424,10 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
    const tailSignal=new THREE.Mesh(new THREE.BoxGeometry(.105,.12,.15),redLens);tailSignal.position.set(side*.89,1.08,-2.19);root.add(tailSignal);
   }
   // Para-brisa traseiro, limpador e antena curta de teto.
-  const rearWiper=new THREE.Mesh(new THREE.BoxGeometry(.62,.024,.035),dark);rearWiper.position.set(0,1.48,-1.02);rearWiper.rotation.x=.12;root.add(rearWiper);
-  const roofAntenna=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,8),trim);roofAntenna.position.set(0,1.69,-.88);root.add(roofAntenna);
+  const rearWiper=new THREE.Mesh(new THREE.BoxGeometry(.62,.024,.035),dark);rearWiper.position.set(0,1.48,-1.43);rearWiper.rotation.x=.12;root.add(rearWiper);
+  const roofAntenna=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,8),trim);roofAntenna.position.set(0,1.76,-1.08);root.add(roofAntenna);
+  const hatchSeam=new THREE.Mesh(new THREE.BoxGeometry(1.48,.025,.025),dark);hatchSeam.position.set(0,1.12,-2.105);root.add(hatchSeam);
+  for(const side of [-1,1]){const rearShoulder=new THREE.Mesh(new THREE.BoxGeometry(.055,.28,.42),paint);rearShoulder.position.set(side*.88,.91,-1.88);rearShoulder.rotation.x=-.18;root.add(rearShoulder);}
   // Vincos suaves no capô e friso cromado da tampa traseira.
   for(const side of [-1,1]){
    const line=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.22,1.075,1.88),new THREE.Vector3(side*.31,1.105,1.52),new THREE.Vector3(side*.43,1.105,1.12),new THREE.Vector3(side*.52,1.075,.86)]);
