@@ -327,7 +327,33 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
   isGolf?
   [[-2.08,.72,.47,.78],[-1.90,.94,.42,.98],[-1.48,1.02,.41,1.08],[-.75,1.04,.42,1.10],[.82,1.02,.43,1.05],[1.48,.94,.46,.96],[1.92,.78,.50,.79],[2.06,.69,.53,.73]]:
   [[-2.12,.72,.48,.78],[-1.88,.96,.43,.97],[-1.12,1.04,.42,1.08],[.78,1.04,.43,1.05],[1.62,.94,.46,.93],[2.04,.76,.51,.77]];
- sectionMesh(bodySections,paint);
+ if(isOnix){
+  // Silhueta lateral baseada no SVG de referência do Onix: hatch alto,
+  // capô curto, para-brisa inclinado, teto longo e traseira vertical.
+  // O perfil é extrudado em 3D para manter o carro sólido durante a corrida.
+  const profileShape=new THREE.Shape();
+  const sx=x=>(x-407.5)/135, sy=y=>.48+(266-y)*.00705;
+  profileShape.moveTo(sx(135),sy(235));
+  profileShape.lineTo(sx(135),sy(182));
+  profileShape.quadraticCurveTo(sx(138),sy(162),sx(165),sy(156));
+  profileShape.lineTo(sx(265),sy(102));
+  profileShape.quadraticCurveTo(sx(290),sy(90),sx(325),sy(90));
+  profileShape.lineTo(sx(475),sy(90));
+  profileShape.quadraticCurveTo(sx(508),sy(90),sx(532),sy(112));
+  profileShape.lineTo(sx(645),sy(178));
+  profileShape.quadraticCurveTo(sx(676),sy(190),sx(680),sy(215));
+  profileShape.lineTo(sx(680),sy(248));
+  profileShape.quadraticCurveTo(sx(680),sy(266),sx(662),sy(266));
+  profileShape.lineTo(sx(618),sy(266));
+  profileShape.quadraticCurveTo(sx(572),sy(174),sx(526),sy(266));
+  profileShape.lineTo(sx(274),sy(266));
+  profileShape.quadraticCurveTo(sx(228),sy(174),sx(182),sy(266));
+  profileShape.lineTo(sx(150),sy(266));
+  profileShape.quadraticCurveTo(sx(135),sy(266),sx(135),sy(248));
+  profileShape.closePath();
+  const shellGeo=new THREE.ExtrudeGeometry(profileShape,{depth:1.70,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.035,curveSegments:12});
+  const shell=new THREE.Mesh(shellGeo,paint);shell.rotation.y=-Math.PI/2;shell.position.x=.85;shell.castShadow=true;shell.receiveShadow=true;root.add(shell);
+ }else sectionMesh(bodySections,paint);
  // Cabine individual: Onix e Golf altos, Lancer sedã e Porsche bem baixo.
  const cabinFront=isCoupe?.62:(isOnix?.76:(isGolf?.76:.83));
  const cabinRear=isCoupe?-1.05:(isOnix?-1.48:(isGolf?-1.28:-1.15));
