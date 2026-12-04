@@ -390,31 +390,38 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
 }
 let player=makeCar(selectedModel.color,selectedModel);scene.add(player);
 const rivals=[];const rivalPaints=[0xe33d32,0xf0c33e,0xeeeeee,0x285fdb,0x17191e];for(let i=0;i<5;i++){const car=makeCar(rivalPaints[i],selectedModel);scene.add(car);const t=.94-i*.045;const lane=(i%2?1:-1)*3.0;const pace=.019;rivals.push({mesh:car,name:selectedModel.name,profile:selectedModel,t,lane,speed:pace,baseSpeed:pace,laps:0,armed:false,finished:false});}
-// Sinaleiro físico instalado ao lado da reta, com cinco lâmpadas visíveis na cena 3D.
+// Sinaleiro estilo Fórmula 1: pórtico sobre a pista, com cinco luzes grandes e bem visíveis.
 const startSignal={group:new THREE.Group(),lamps:[]};
 {
- const f=frameAt(.006),yaw=Math.atan2(f.tan.x,f.tan.z);
- const postMat=new THREE.MeshStandardMaterial({color:0x202b34,metalness:.72,roughness:.32});
- const caseMat=new THREE.MeshStandardMaterial({color:0x111820,metalness:.48,roughness:.38});
- const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,4.5,12),postMat);
- post.position.set(f.p.x-f.right.x*11.2,2.25,f.p.z-f.right.z*11.2);startSignal.group.add(post);
- const housing=new THREE.Mesh(new THREE.BoxGeometry(5.4,1.35,.72),caseMat);
- housing.position.set(f.p.x-f.right.x*11.2,4.15,f.p.z-f.right.z*11.2);
- // Face das lâmpadas voltada para a câmera que acompanha a largada.
- housing.rotation.y=yaw-Math.PI/2;startSignal.group.add(housing);
+ const f=frameAt(.006),yaw=Math.atan2(f.tan.x,f.tan.z),right=f.right;
+ const postMat=new THREE.MeshStandardMaterial({color:0x202a33,metalness:.82,roughness:.28});
+ const caseMat=new THREE.MeshStandardMaterial({color:0x080d13,metalness:.62,roughness:.25});
+ const steelMat=new THREE.MeshStandardMaterial({color:0x9aa8b2,metalness:.9,roughness:.2});
+ // Dois pilares fora da pista sustentam o pórtico.
+ for(const side of [-1,1]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,6.4,14),postMat);
+  post.position.copy(f.p).addScaledVector(right,side*8.4);post.position.y=3.2;startSignal.group.add(post);
+  const foot=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.25,16),steelMat);
+  foot.position.copy(post.position);foot.position.y=.13;startSignal.group.add(foot);
+ }
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(17.2,.38,.48),steelMat);
+ beam.position.copy(f.p);beam.position.y=6.15;startSignal.group.add(beam);
+ const housing=new THREE.Mesh(new THREE.BoxGeometry(7.7,1.75,1.05),caseMat);
+ housing.position.copy(f.p);housing.position.y=5.45;housing.rotation.y=yaw-Math.PI/2;startSignal.group.add(housing);
+ const visor=new THREE.Mesh(new THREE.BoxGeometry(8.05,.18,1.18),postMat);
+ visor.position.set(0,.98,0);housing.add(visor);
  for(let i=0;i<5;i++){
-  const lampMat=new THREE.MeshStandardMaterial({color:0x351014,emissive:0x170306,emissiveIntensity:.35});
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),lampMat);
-  const x=(i-2)*.91;
-  lamp.position.set(x,0,.405);housing.add(lamp);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.52,.07,8,24),new THREE.MeshStandardMaterial({color:0x75808a,metalness:.8,roughness:.25}));
-  rim.position.copy(lamp.position);rim.position.z+=.015;housing.add(rim);
+  const lampMat=new THREE.MeshStandardMaterial({color:0x351014,emissive:0x170306,emissiveIntensity:.25,metalness:.15,roughness:.22});
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.57,24,18),lampMat);
+  lamp.position.set((i-2)*1.35,0,.57);housing.add(lamp);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.62,.095,10,32),steelMat);
+  rim.position.copy(lamp.position);rim.position.z+=.025;housing.add(rim);
   startSignal.lamps.push(lamp);
  }
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.75,.9,.22,16),postMat);
- base.position.set(post.position.x,.12,post.position.z);startSignal.group.add(base);
- scene.add(startSignal.group);
+ const label=new THREE.Mesh(new THREE.BoxGeometry(4.9,.32,.12),new THREE.MeshStandardMaterial({color:0x101c27,emissive:0x062b3b,emissiveIntensity:.8}));
+ label.position.set(0,-1.03,.5);housing.add(label);
 }
+scene.add(startSignal.group);
 // Paisagismo reforçado: espécies bem diferentes e vegetação próxima à pista para aparecer durante a corrida.
 const treeTrunk=mat(0x59412b),leafDark=mat(0x17472e),leafGreen=mat(0x347a3e),leafLight=mat(0x679447),palmLeaf=mat(0x2f7546),bark=mat(0x765238);
 const shrubMats=[mat(0x285c32),mat(0x39733b),mat(0x557f3c),mat(0x7a9348)];
@@ -542,7 +549,7 @@ function drawTrackMap(showLivePosition=false){
 function rand(a,b){return a+Math.random()*(b-a)}
 let running=false,paused=false,gas=false,brake=false,handbrake=false,left=false,right=false,speed=0,lap=0,elapsed=0,progress=0,previousProgress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,driftAngle=0,lapIndex=0,playerLapArmed=false,offRoad=false,raceReady=false,countdownElapsed=0,playerFinished=false,cutsceneElapsed=0;
 const keys={};
-function reset(){document.body.classList.add('md-racing');window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent=window.mdTranslate?.('start')||'LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=.006;previousProgress=.006;lateral=0;steer=0;driftAngle=0;lap=0;lapIndex=2;playerLapArmed=false;elapsed=0;countdownElapsed=0;cutsceneElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(.006);heading=Math.atan2(f.tan.x,f.tan.z);player.position.copy(f.p).addScaledVector(f.right,-6);player.position.y=0;player.rotation.y=heading;$("carNameHud").textContent="CARRO: "+selectedModel.name.toUpperCase();try{if("speechSynthesis" in window){speechSynthesis.cancel();const spokenCar=new SpeechSynthesisUtterance("Você vai pilotar o "+selectedModel.name+". Boa corrida!");spokenCar.lang="pt-BR";spokenCar.rate=1;speechSynthesis.speak(spokenCar)}}catch(e){}rivals.forEach((r,i)=>{scene.remove(r.mesh);r.profile=selectedModel;r.name=selectedModel.name;r.mesh=makeCar(rivalPaints[i],selectedModel);scene.add(r.mesh);r.t=(.006-((Math.floor(i/2)+1)*8/trackLength)+1)%1;r.lane=i===4?0:(i%2===0?-3:3);r.laps=0;r.armed=false;r.finished=false;r.finishTime=null;const rivalPowerRatio=r.profile.power/selectedModel.power;const rivalAccelRatio=r.profile.accel/selectedModel.accel;const rivalSpeedRatio=r.profile.maxKmh/selectedModel.maxKmh;const gridPace=[.91,.97,1.02,1.07,.94][i];const playerTopPace=(selectedModel.maxKmh/220)*43/trackLength;r.baseSpeed=playerTopPace*Math.pow(rivalSpeedRatio,.62)*Math.pow(rivalPowerRatio,.12)*Math.pow(rivalAccelRatio,.10)*gridPace;r.minSpeed=r.baseSpeed*.72;r.maxSpeed=r.baseSpeed*1.25;r.speed=r.baseSpeed;const rf=frameAt(r.t);r.mesh.position.copy(rf.p).addScaledVector(rf.right,r.lane);r.mesh.position.y=0;r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});$('start').classList.add('hidden');$('carSelectScreen').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');startSignal.lamps.forEach(l=>{l.material.color.setHex(0x351014);l.material.emissive.setHex(0x170306);l.material.emissiveIntensity=.35});$('lap').textContent='0/3';window.mdDrawLapBoard?.(0);$('time').textContent='00:00';const startCam=player.position.clone().add(new THREE.Vector3(0,5,0));camera.position.copy(startCam).add(new THREE.Vector3(0,95,190));camera.lookAt(0,0,0);}
+function reset(){document.body.classList.add('md-racing');window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent=window.mdTranslate?.('start')||'LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=.006;previousProgress=.006;lateral=0;steer=0;driftAngle=0;lap=0;lapIndex=2;playerLapArmed=false;elapsed=0;countdownElapsed=0;cutsceneElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(.006);heading=Math.atan2(f.tan.x,f.tan.z);player.position.copy(f.p).addScaledVector(f.right,-3);player.position.y=0;player.rotation.y=heading;$("carNameHud").textContent="CARRO: "+selectedModel.name.toUpperCase();try{if("speechSynthesis" in window){speechSynthesis.cancel();const spokenCar=new SpeechSynthesisUtterance("Você vai pilotar o "+selectedModel.name+". Boa corrida!");spokenCar.lang="pt-BR";spokenCar.rate=1;speechSynthesis.speak(spokenCar)}}catch(e){}rivals.forEach((r,i)=>{scene.remove(r.mesh);r.profile=selectedModel;r.name=selectedModel.name;r.mesh=makeCar(rivalPaints[i],selectedModel);scene.add(r.mesh);const gridRow=Math.floor((i+1)/2);r.t=(.006-(gridRow*8/trackLength)+1)%1;r.lane=i%2===0?3:-3;r.laps=0;r.armed=false;r.finished=false;r.finishTime=null;const rivalPowerRatio=r.profile.power/selectedModel.power;const rivalAccelRatio=r.profile.accel/selectedModel.accel;const rivalSpeedRatio=r.profile.maxKmh/selectedModel.maxKmh;const gridPace=[.91,.97,1.02,1.07,.94][i];const playerTopPace=(selectedModel.maxKmh/220)*43/trackLength;r.baseSpeed=playerTopPace*Math.pow(rivalSpeedRatio,.62)*Math.pow(rivalPowerRatio,.12)*Math.pow(rivalAccelRatio,.10)*gridPace;r.minSpeed=r.baseSpeed*.72;r.maxSpeed=r.baseSpeed*1.25;r.speed=r.baseSpeed;const rf=frameAt(r.t);r.mesh.position.copy(rf.p).addScaledVector(rf.right,r.lane);r.mesh.position.y=0;r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});$('start').classList.add('hidden');$('carSelectScreen').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');startSignal.lamps.forEach(l=>{l.material.color.setHex(0x351014);l.material.emissive.setHex(0x170306);l.material.emissiveIntensity=.35});$('lap').textContent='0/3';window.mdDrawLapBoard?.(0);$('time').textContent='00:00';const startCam=player.position.clone().add(new THREE.Vector3(0,5,0));camera.position.copy(startCam).add(new THREE.Vector3(0,95,190));camera.lookAt(0,0,0);}
 function placeCar(){player.position.y=0;player.rotation.y=heading}
 function nearestTrack(){let best=Infinity,bestT=progress,bestFrame=null;for(let i=0;i<360;i++){const t=i/360,f=frameAt(t),d=player.position.distanceToSquared(f.p);if(d<best){best=d;bestT=t;bestFrame=f}}return {t:bestT,frame:bestFrame}}
 function pauseGame(){if(!running)return;paused=!paused;window.mdCrazyEvent(paused?'gameplayStop':'gameplayStart');$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent=(window.mdLanguage==='en'?'Current speed: ':'Velocidade atual: ')+Math.round(speed*220)+' km/h.';if(paused){gas=brake=handbrake=left=right=false;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('active'))}}
