@@ -374,36 +374,58 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
  // Identidade visual específica do Chevrolet Onix LT hatch (primeira geração).
  // Grade superior estreita com moldura cromada e grade inferior trapezoidal.
  if(isOnix){
-  const chrome=mat(0xc8cdd0,.24,.82),blackMesh=mat(0x101418,.48,.22),bowtieMat=new THREE.MeshStandardMaterial({color:0xc5a64a,metalness:.82,roughness:.2});
-  const upperFrame=new THREE.Mesh(new THREE.BoxGeometry(1.34,.19,.10),chrome);upperFrame.position.set(0,.835,2.105);root.add(upperFrame);
-  const upperGrille=new THREE.Mesh(new THREE.BoxGeometry(1.19,.105,.115),blackMesh);upperGrille.position.set(0,.835,2.165);root.add(upperGrille);
-  const lowerGrille=new THREE.Mesh(new THREE.BoxGeometry(1.16,.30,.10),blackMesh);lowerGrille.position.set(0,.635,2.115);root.add(lowerGrille);
-  // Gravata Chevrolet em relevo no centro da grade.
-  const bowtieShape=new THREE.Shape();bowtieShape.moveTo(-.23,.045);bowtieShape.lineTo(-.12,.105);bowtieShape.lineTo(.12,.105);bowtieShape.lineTo(.23,.045);bowtieShape.lineTo(.17,-.045);bowtieShape.lineTo(-.17,-.045);bowtieShape.closePath();
-  const bowtie=new THREE.Mesh(new THREE.ShapeGeometry(bowtieShape),bowtieMat);bowtie.position.set(0,.84,2.235);root.add(bowtie);
-  // Faróis afilados, apontando para os para-lamas, no desenho do Onix.
+  // Chevrolet Onix LT 2014/2015, primeira geração: frente baixa e larga,
+  // faróis puxados para os para-lamas, grade dupla e traseira hatch vertical.
+  const chrome=mat(0xcbd1d3,.2,.9),dark=mat(0x10171c,.5,.18);
+  const bowtieGold=new THREE.MeshPhysicalMaterial({color:0xd4b34f,metalness:.88,roughness:.18,clearcoat:1});
+  const lens=new THREE.MeshPhysicalMaterial({color:0xeaf7ff,metalness:.2,roughness:.12,clearcoat:1,emissive:0x7899aa,emissiveIntensity:.22});
+  const redLens=new THREE.MeshPhysicalMaterial({color:0xd81720,roughness:.2,clearcoat:1,emissive:0x65060b,emissiveIntensity:.5});
+  const frontZ=2.13;
+  // Grade superior estreita, com moldura cromada e lâminas horizontais.
+  const upperOutline=new THREE.Mesh(new THREE.BoxGeometry(1.42,.205,.075),chrome);upperOutline.position.set(0,.825,frontZ);root.add(upperOutline);
+  const upperInset=new THREE.Mesh(new THREE.BoxGeometry(1.30,.135,.085),dark);upperInset.position.set(0,.825,frontZ+.045);root.add(upperInset);
+  for(let y=0;y<3;y++){const slat=new THREE.Mesh(new THREE.BoxGeometry(1.12,.012,.018),mat(0x667078,.3,.72));slat.position.set(0,.785+y*.04,frontZ+.096);root.add(slat)}
+  // Gravata dourada com aro cromado, em relevo no centro da grade.
+  const bowtieShape=new THREE.Shape();bowtieShape.moveTo(-.245,.035);bowtieShape.lineTo(-.145,.095);bowtieShape.lineTo(.145,.095);bowtieShape.lineTo(.245,.035);bowtieShape.lineTo(.19,-.045);bowtieShape.lineTo(-.19,-.045);bowtieShape.closePath();
+  const bowtieRim=new THREE.Mesh(new THREE.ShapeGeometry(bowtieShape),chrome);bowtieRim.position.set(0,.835,frontZ+.11);root.add(bowtieRim);
+  const bowtie=new THREE.Mesh(new THREE.ShapeGeometry(bowtieShape),bowtieGold);bowtie.scale.set(.87,.78,1);bowtie.position.set(0,.835,frontZ+.125);root.add(bowtie);
+  // Boca inferior trapezoidal, com contorno e três nervuras discretas.
+  const lowerShape=new THREE.Shape();lowerShape.moveTo(-.72,.78);lowerShape.lineTo(.72,.78);lowerShape.lineTo(.59,.48);lowerShape.lineTo(-.59,.48);lowerShape.closePath();
+  const lowerFrame=new THREE.Mesh(new THREE.ShapeGeometry(lowerShape),chrome);lowerFrame.position.z=2.105;root.add(lowerFrame);
+  const lowerInset=new THREE.Mesh(new THREE.ShapeGeometry(lowerShape),dark);lowerInset.scale.set(.94,.82,1);lowerInset.position.set(0,.035,2.13);root.add(lowerInset);
+  for(let y=0;y<3;y++){const slat=new THREE.Mesh(new THREE.BoxGeometry(1.05,.018,.025),mat(0x505b62,.55,.3));slat.position.set(0,.53+y*.065,2.17);root.add(slat)}
+  // Faróis grandes e afilados, com máscara escura, refletor e lente clara.
   for(const side of [-1,1]){
-   const lampShape=new THREE.Shape();lampShape.moveTo(0,0);lampShape.lineTo(.53,.10);lampShape.lineTo(.48,-.055);lampShape.lineTo(.08,-.12);lampShape.closePath();
-   const lamp=new THREE.Mesh(new THREE.ShapeGeometry(lampShape),lampMat);lamp.position.set(side*.42,.91,2.105);lamp.rotation.z=side===1?-.06:Math.PI+.06;root.add(lamp);
-   const fog=new THREE.Mesh(new THREE.CircleGeometry(.105,14),lampMat);fog.position.set(side*.73,.59,2.17);root.add(fog);
-   // Maçanetas, frisos laterais e coluna C característica do hatch.
-   const handle=new THREE.Mesh(new THREE.BoxGeometry(.25,.055,.045),chrome);handle.position.set(side*1.025,.91,-.12);root.add(handle);
-   const sideMoulding=new THREE.Mesh(new THREE.BoxGeometry(.035,.075,1.45),trim);sideMoulding.position.set(side*1.025,.68,-.12);root.add(sideMoulding);
-   // Lanternas traseiras altas e verticais, visíveis nos cantos do porta-malas.
-   const tailOuter=new THREE.Mesh(new THREE.BoxGeometry(.18,.43,.12),tailMat);tailOuter.position.set(side*.87,.91,-2.105);tailOuter.rotation.z=side*-.12;root.add(tailOuter);
-   const tailWhite=new THREE.Mesh(new THREE.BoxGeometry(.10,.13,.125),lampMat);tailWhite.position.set(side*.88,.82,-2.17);root.add(tailWhite);
+   const housingShape=new THREE.Shape();housingShape.moveTo(0,.02);housingShape.lineTo(.62,.15);housingShape.lineTo(.53,-.045);housingShape.lineTo(.10,-.105);housingShape.closePath();
+   const housing=new THREE.Mesh(new THREE.ShapeGeometry(housingShape),dark);housing.position.set(side*.43,.925,2.105);housing.rotation.z=side===1?-.035:Math.PI+.035;root.add(housing);
+   const lampShape=new THREE.Shape();lampShape.moveTo(.035,.025);lampShape.lineTo(.55,.12);lampShape.lineTo(.47,-.025);lampShape.lineTo(.12,-.075);lampShape.closePath();
+   const head=new THREE.Mesh(new THREE.ShapeGeometry(lampShape),lens);head.position.set(side*.45,.93,2.125);head.rotation.z=side===1?-.035:Math.PI+.035;root.add(head);
+   const reflector=new THREE.Mesh(new THREE.BoxGeometry(.12,.045,.025),chrome);reflector.position.set(side*.72,.925,2.15);root.add(reflector);
+   // Moldura preta e farol auxiliar redondo nos cantos do para-choque.
+   const fogBezel=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.055,20),dark);fogBezel.rotation.x=Math.PI/2;fogBezel.position.set(side*.73,.59,2.16);root.add(fogBezel);
+   const fog=new THREE.Mesh(new THREE.CylinderGeometry(.092,.092,.065,20),lens);fog.rotation.x=Math.PI/2;fog.position.set(side*.73,.59,2.20);root.add(fog);
+   // Vincos laterais, maçanetas e repetidor lateral.
+   const handle=new THREE.Mesh(new THREE.BoxGeometry(.23,.055,.045),chrome);handle.position.set(side*1.025,.91,-.12);root.add(handle);
+   const moulding=new THREE.Mesh(new THREE.BoxGeometry(.025,.075,1.55),dark);moulding.position.set(side*1.026,.68,-.12);root.add(moulding);
+   const repeater=new THREE.Mesh(new THREE.BoxGeometry(.035,.07,.16),lens);repeater.position.set(side*1.027,.94,.93);root.add(repeater);
+   // Lanternas traseiras altas, com duas áreas de iluminação.
+   const tailHousing=new THREE.Mesh(new THREE.BoxGeometry(.205,.49,.13),dark);tailHousing.position.set(side*.88,.94,-2.105);tailHousing.rotation.z=side*-.12;root.add(tailHousing);
+   const tailOuter=new THREE.Mesh(new THREE.BoxGeometry(.15,.40,.145),redLens);tailOuter.position.set(side*.88,.95,-2.17);tailOuter.rotation.z=side*-.12;root.add(tailOuter);
+   const tailReverse=new THREE.Mesh(new THREE.BoxGeometry(.105,.12,.15),lens);tailReverse.position.set(side*.89,.84,-2.19);root.add(tailReverse);
+   const tailSignal=new THREE.Mesh(new THREE.BoxGeometry(.105,.12,.15),redLens);tailSignal.position.set(side*.89,1.08,-2.19);root.add(tailSignal);
   }
-  // Para-brisa traseiro e limpador do vidro da tampa.
-  const rearWiper=new THREE.Mesh(new THREE.BoxGeometry(.58,.025,.035),trim);rearWiper.position.set(0,1.48,-1.02);rearWiper.rotation.x=.12;root.add(rearWiper);
-  const roofAntenna=new THREE.Mesh(new THREE.ConeGeometry(.045,.20,8),trim);roofAntenna.position.set(0,1.69,-.88);root.add(roofAntenna);
-  // Vincos curvos no capô acompanhando o volume da lataria.
+  // Para-brisa traseiro, limpador e antena curta de teto.
+  const rearWiper=new THREE.Mesh(new THREE.BoxGeometry(.62,.024,.035),dark);rearWiper.position.set(0,1.48,-1.02);rearWiper.rotation.x=.12;root.add(rearWiper);
+  const roofAntenna=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,8),trim);roofAntenna.position.set(0,1.69,-.88);root.add(roofAntenna);
+  // Vincos suaves no capô e friso cromado da tampa traseira.
   for(const side of [-1,1]){
-   const line=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.20,1.075,1.85),new THREE.Vector3(side*.28,1.105,1.48),new THREE.Vector3(side*.43,1.105,1.05),new THREE.Vector3(side*.52,1.075,.82)]);
-   root.add(new THREE.Mesh(new THREE.TubeGeometry(line,18,.012,5,false),chrome));
+   const line=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.22,1.075,1.88),new THREE.Vector3(side*.31,1.105,1.52),new THREE.Vector3(side*.43,1.105,1.12),new THREE.Vector3(side*.52,1.075,.86)]);
+   root.add(new THREE.Mesh(new THREE.TubeGeometry(line,24,.012,6,false),chrome));
   }
-  // Emblema e placa traseira.
-  const rearBadge=new THREE.Mesh(new THREE.CircleGeometry(.105,16),bowtieMat);rearBadge.position.set(0,.91,-2.13);root.add(rearBadge);
-  const plate=new THREE.Mesh(new THREE.BoxGeometry(.58,.16,.035),mat(0xe5e8e9,.7));plate.position.set(0,.68,-2.17);root.add(plate);
+  const rearBadge=new THREE.Mesh(new THREE.CircleGeometry(.105,20),bowtieGold);rearBadge.position.set(0,.94,-2.14);root.add(rearBadge);
+  const rearChrome=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),chrome);rearChrome.position.set(0,.78,-2.16);root.add(rearChrome);
+  const plateFrame=new THREE.Mesh(new THREE.BoxGeometry(.66,.205,.055),dark);plateFrame.position.set(0,.64,-2.17);root.add(plateFrame);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.56,.135,.06),mat(0xe8ecee,.55,.2));plate.position.set(0,.65,-2.205);root.add(plate);
  }
  // Aerofólio discreto nos modelos de pista, sem a aparência de bloco.
  if(profile!==carModels.onix){
