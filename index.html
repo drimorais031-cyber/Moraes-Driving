@@ -550,11 +550,11 @@ function makeDuck(x,z,phase){
 [[-68,-246],[-42,-211],[-12,-251],[25,-224],[58,-249],[73,-207],[-2,-194],[39,-270]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
 // Ponte elevada alinhada à rampa real da pista, com estrutura suspensa sobre a água.
  {
-  const bridgeLength=116,halfT=bridgeSpanT/2,deckMat=mat(0x777f85,.86),beamMat=mat(0x414b53,.82),railMat=mat(0xb8c3c9,.48,.55),postMat=mat(0x59656d,.72),steps=58;
+  const bridgeLength=116,halfT=bridgeSpanT/2,beamMat=mat(0x414b53,.82),railMat=mat(0xb8c3c9,.48,.55),postMat=mat(0x59656d,.72),steps=58;
+  // O piso da ponte é a própria malha contínua de asfalto da pista (ribbon), sem placas ou degraus.
+  // Aqui ficam somente as vigas, pilares e guarda-corpos abaixo/ao lado do asfalto.
   for(let i=0;i<=steps;i++){
    const t=(bridgeCenterT-halfT+bridgeSpanT*i/steps+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
-   const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.72,bridgeLength/steps+.14),deckMat);
-   slab.position.set(f.p.x,f.p.y-.315,f.p.z);slab.rotation.y=yaw;slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
    for(const side of [-1,1]){
     const girder=new THREE.Mesh(new THREE.BoxGeometry(.78,1.25,bridgeLength/steps+.18),beamMat);
     girder.position.copy(f.p).addScaledVector(f.right,side*7.9);girder.position.y=f.p.y-.88;girder.rotation.y=yaw;scene.add(girder);
