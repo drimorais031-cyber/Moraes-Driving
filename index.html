@@ -221,7 +221,31 @@ const points=[
  new THREE.Vector3(-215,0,150),new THREE.Vector3(-215,0,120)
 ];
 const track=new THREE.CatmullRomCurve3(points,true,'catmullrom',.42);const trackLength=track.getLength(),N=900,roadWidth=18;
-function frameAt(t){const p=track.getPointAt((t%1+1)%1),tan=track.getTangentAt((t%1+1)%1).normalize(),right=new THREE.Vector3(tan.z,0,-tan.x).normalize();return {p,tan,right};}
+// Elevação real da pista sobre o lago: subida suave, trecho plano elevado e descida suave.
+let bridgeCenterT=0,bridgeSpanT=116/trackLength;
+{
+ let best=Infinity;
+ for(let i=0;i<1200;i++){const t=i/1200,p=track.getPointAt(t),d=p.x*p.x+(p.z+180)**2;if(d<best){best=d;bridgeCenterT=t;}}
+}
+const bridgeStartT=(bridgeCenterT-bridgeSpanT/2+1)%1;
+const bridgeHeightAt=t=>{
+ const d=((t-bridgeStartT+1)%1)*trackLength,ramp=24,span=116;
+ if(d>span)return 0;
+ const smooth=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x)};
+ if(d<ramp)return 6*smooth(d/ramp);
+ if(d>span-ramp)return 6*(1-smooth((d-(span-ramp))/ramp));
+ return 6;
+};
+function frameAt(t){
+ t=(t%1+1)%1;
+ const p=track.getPointAt(t),tan=track.getTangentAt(t).normalize();
+ p.y=bridgeHeightAt(t);
+ const dt=.00015,ta=(t-dt+1)%1,tb=(t+dt)%1;
+ tan.y=(bridgeHeightAt(tb)-bridgeHeightAt(ta))/(2*dt*trackLength);
+ tan.normalize();
+ const right=new THREE.Vector3(tan.z,0,-tan.x).normalize();
+ return {p,tan,right};
+}
 function ribbon(width,y,material,offset=0){const verts=[],indices=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);for(const side of [-1,1]){const v=f.p.clone().addScaledVector(f.right,side*width/2).addScaledVector(f.tan,offset);v.y+=y;verts.push(v.x,v.y,v.z)}if(i<N){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;scene.add(mesh);return mesh}
 ribbon(roadWidth+3,0.005,mat(0xb8b7aa));ribbon(roadWidth,0.045,asphalt); // asfalto separado do acostamento, sem camadas vermelhas sobrepostas
 // Faixa quadriculada de largada e chegada pintada diretamente sobre o asfalto.
@@ -257,7 +281,7 @@ const carModels={
 };
 let selectedModel=carModels.onix;
 function updateCarSpecs(){$("carPowerNew").textContent=selectedModel.power+" cv";$("carMaxNew").textContent=selectedModel.maxKmh+" km/h";$("carGripNew").textContent=selectedModel.handling;}
-$("carSelectNew").addEventListener("change",e=>{selectedModel=carModels[e.target.value]||carModels.onix;updateCarSpecs();if(typeof player!=="undefined"&&player){scene.remove(player);player=makeCar(selectedModel.color,selectedModel);scene.add(player);const f=frameAt(0);player.position.set(f.p.x,0,f.p.z);player.rotation.y=heading;}});
+$("carSelectNew").addEventListener("change",e=>{selectedModel=carModels[e.target.value]||carModels.onix;updateCarSpecs();if(typeof player!=="undefined"&&player){scene.remove(player);player=makeCar(selectedModel.color,selectedModel);scene.add(player);const f=frameAt(0);player.position.set(f.p.x,f.p.y,f.p.z);player.rotation.y=heading;}});
 updateCarSpecs();
 // Carros 3D com carroceria esculpida, capô inclinado, cabine trapezoidal,
 // para-brisas, vidros laterais, para-choques, grade, rodas e detalhes esportivos.
@@ -524,27 +548,26 @@ function makeDuck(x,z,phase){
  duck.position.set(x,-.02,z);duck.rotation.y=phase;scene.add(duck);ducks.push({mesh:duck,phase,x,z});
 }
 [[-68,-246],[-42,-211],[-12,-251],[25,-224],[58,-249],[73,-207],[-2,-194],[39,-270]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
-// Ponte rodoviária elevada com tabuleiro, vigas, pilares e guarda-corpo metálico.
+// Ponte elevada alinhada à rampa real da pista, com estrutura suspensa sobre a água.
  {
-  let bridgeT=0,best=Infinity;
-  for(let i=0;i<900;i++){const t=i/900,p=track.getPointAt(t),d=p.x*p.x+(p.z+180)**2;if(d<best){best=d;bridgeT=t;}}
-  const bridgeLength=116,halfT=bridgeLength/(2*trackLength),deckMat=mat(0x777f85,.86),beamMat=mat(0x414b53,.82),railMat=mat(0xb8c3c9,.48,.55),postMat=mat(0x59656d,.72),steps=58;
+  const bridgeLength=116,halfT=bridgeSpanT/2,deckMat=mat(0x777f85,.86),beamMat=mat(0x414b53,.82),railMat=mat(0xb8c3c9,.48,.55),postMat=mat(0x59656d,.72),steps=58;
   for(let i=0;i<=steps;i++){
-   const t=(bridgeT-halfT+2*halfT*i/steps+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
-   const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.9,bridgeLength/steps+.12),deckMat);
-   slab.position.set(f.p.x,.12,f.p.z);slab.rotation.y=yaw;slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+   const t=(bridgeCenterT-halfT+bridgeSpanT*i/steps+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
+   const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.72,bridgeLength/steps+.14),deckMat);
+   slab.position.set(f.p.x,f.p.y-.025,f.p.z);slab.rotation.y=yaw;slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
    for(const side of [-1,1]){
-    const girder=new THREE.Mesh(new THREE.BoxGeometry(.72,1.25,bridgeLength/steps+.18),beamMat);
-    girder.position.copy(f.p).addScaledVector(f.right,side*7.9);girder.position.y=-.82;girder.rotation.y=yaw;scene.add(girder);
-    if(i%3===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.55,.24),postMat);post.position.copy(f.p).addScaledVector(f.right,side*10.35);post.position.y=1.28;post.rotation.y=yaw;scene.add(post);}
-    for(const h of [.78,1.48]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,bridgeLength/steps+.2),railMat);bar.position.copy(f.p).addScaledVector(f.right,side*10.35);bar.position.y=h;bar.rotation.y=yaw;scene.add(bar);}
+    const girder=new THREE.Mesh(new THREE.BoxGeometry(.78,1.25,bridgeLength/steps+.18),beamMat);
+    girder.position.copy(f.p).addScaledVector(f.right,side*7.9);girder.position.y=f.p.y-.88;girder.rotation.y=yaw;scene.add(girder);
+    if(i%3===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.55,.24),postMat);post.position.copy(f.p).addScaledVector(f.right,side*10.35);post.position.y=f.p.y+.83;post.rotation.y=yaw;scene.add(post);}
+    for(const h of [.35,1.05]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,bridgeLength/steps+.2),railMat);bar.position.copy(f.p).addScaledVector(f.right,side*10.35);bar.position.y=f.p.y+h;bar.rotation.y=yaw;scene.add(bar);}
    }
   }
   for(const along of [-48,-24,0,24,48]){
-   const t=(bridgeT+along/trackLength+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
-   const cross=new THREE.Mesh(new THREE.BoxGeometry(20,.65,2.1),beamMat);cross.position.set(f.p.x,-1.75,f.p.z);cross.rotation.y=yaw;scene.add(cross);
-   const pier=new THREE.Mesh(new THREE.BoxGeometry(2.2,5.2,2.4),beamMat);pier.position.set(f.p.x,-4.45,f.p.z);pier.castShadow=true;scene.add(pier);
-   const footing=new THREE.Mesh(new THREE.BoxGeometry(4.2,.8,4.2),postMat);footing.position.set(f.p.x,-6.9,f.p.z);scene.add(footing);
+   const t=(bridgeCenterT+along/trackLength+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
+   const pierHeight=Math.max(2,f.p.y-.15),pierCenterY=(f.p.y-.9-.15)/2;
+   const cross=new THREE.Mesh(new THREE.BoxGeometry(20,.65,2.1),beamMat);cross.position.set(f.p.x,f.p.y-1.65,f.p.z);cross.rotation.y=yaw;scene.add(cross);
+   const pier=new THREE.Mesh(new THREE.BoxGeometry(2.2,pierHeight,2.4),beamMat);pier.position.set(f.p.x,pierCenterY,f.p.z);pier.castShadow=true;scene.add(pier);
+   const footing=new THREE.Mesh(new THREE.BoxGeometry(4.2,.8,4.2),postMat);footing.position.set(f.p.x,-.12,f.p.z);scene.add(footing);
   }
  }
  // Túnel de concreto em uma reta distante da ponte, com entrada e saída marcadas.
@@ -601,8 +624,8 @@ function drawTrackMap(showLivePosition=false){
 function rand(a,b){return a+Math.random()*(b-a)}
 let running=false,paused=false,gas=false,brake=false,handbrake=false,left=false,right=false,speed=0,lap=0,elapsed=0,progress=0,previousProgress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,driftAngle=0,lapIndex=0,playerLapArmed=false,offRoad=false,raceReady=false,countdownElapsed=0,playerFinished=false,cutsceneElapsed=0;
 const keys={};
-function reset(){document.body.classList.add('md-racing');window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent=window.mdTranslate?.('start')||'LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=.006;previousProgress=.006;lateral=0;steer=0;driftAngle=0;lap=0;lapIndex=2;playerLapArmed=false;elapsed=0;countdownElapsed=0;cutsceneElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(.006);heading=Math.atan2(f.tan.x,f.tan.z);player.position.copy(f.p).addScaledVector(f.right,-3);player.position.y=0;player.rotation.y=heading;$("carNameHud").textContent="CARRO: "+selectedModel.name.toUpperCase();try{if("speechSynthesis" in window){speechSynthesis.cancel();const spokenCar=new SpeechSynthesisUtterance("Você vai pilotar o "+selectedModel.name+". Boa corrida!");spokenCar.lang="pt-BR";spokenCar.rate=1;speechSynthesis.speak(spokenCar)}}catch(e){}rivals.forEach((r,i)=>{scene.remove(r.mesh);r.profile=selectedModel;r.name=selectedModel.name;r.mesh=makeCar(rivalPaints[i],selectedModel);scene.add(r.mesh);const gridRow=Math.floor((i+1)/2);r.t=(.006-(gridRow*8/trackLength)+1)%1;r.lane=i%2===0?3:-3;r.laps=0;r.armed=false;r.finished=false;r.finishTime=null;const rivalPowerRatio=r.profile.power/selectedModel.power;const rivalAccelRatio=r.profile.accel/selectedModel.accel;const rivalSpeedRatio=r.profile.maxKmh/selectedModel.maxKmh;const gridPace=[.91,.97,1.02,1.07,.94][i];const playerTopPace=(selectedModel.maxKmh/220)*43/trackLength;r.baseSpeed=playerTopPace*Math.pow(rivalSpeedRatio,.62)*Math.pow(rivalPowerRatio,.12)*Math.pow(rivalAccelRatio,.10)*gridPace;r.minSpeed=r.baseSpeed*.72;r.maxSpeed=r.baseSpeed*1.25;r.speed=r.baseSpeed;const rf=frameAt(r.t);r.mesh.position.copy(rf.p).addScaledVector(rf.right,r.lane);r.mesh.position.y=0;r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});$('start').classList.add('hidden');$('carSelectScreen').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');startSignal.lamps.forEach(l=>{l.material.color.setHex(0x351014);l.material.emissive.setHex(0x170306);l.material.emissiveIntensity=.35});$('lap').textContent='0/3';window.mdDrawLapBoard?.(0);$('time').textContent='00:00';const startCam=player.position.clone().add(new THREE.Vector3(0,5,0));camera.position.copy(startCam).add(new THREE.Vector3(0,95,190));camera.lookAt(0,0,0);}
-function placeCar(){player.position.y=0;player.rotation.y=heading}
+function reset(){document.body.classList.add('md-racing');window.__mdStarted=true;mdStartButton.disabled=false;mdStartButton.textContent=window.mdTranslate?.('start')||'LIGAR MOTOR E CORRER';running=true;paused=false;speed=0;progress=.006;previousProgress=.006;lateral=0;steer=0;driftAngle=0;lap=0;lapIndex=2;playerLapArmed=false;elapsed=0;countdownElapsed=0;cutsceneElapsed=0;raceReady=false;playerFinished=false;gas=brake=handbrake=left=right=false;const f=frameAt(.006);heading=Math.atan2(f.tan.x,f.tan.z);player.position.copy(f.p).addScaledVector(f.right,-3);player.rotation.y=heading;$("carNameHud").textContent="CARRO: "+selectedModel.name.toUpperCase();try{if("speechSynthesis" in window){speechSynthesis.cancel();const spokenCar=new SpeechSynthesisUtterance("Você vai pilotar o "+selectedModel.name+". Boa corrida!");spokenCar.lang="pt-BR";spokenCar.rate=1;speechSynthesis.speak(spokenCar)}}catch(e){}rivals.forEach((r,i)=>{scene.remove(r.mesh);r.profile=selectedModel;r.name=selectedModel.name;r.mesh=makeCar(rivalPaints[i],selectedModel);scene.add(r.mesh);const gridRow=Math.floor((i+1)/2);r.t=(.006-(gridRow*8/trackLength)+1)%1;r.lane=i%2===0?3:-3;r.laps=0;r.armed=false;r.finished=false;r.finishTime=null;const rivalPowerRatio=r.profile.power/selectedModel.power;const rivalAccelRatio=r.profile.accel/selectedModel.accel;const rivalSpeedRatio=r.profile.maxKmh/selectedModel.maxKmh;const gridPace=[.91,.97,1.02,1.07,.94][i];const playerTopPace=(selectedModel.maxKmh/220)*43/trackLength;r.baseSpeed=playerTopPace*Math.pow(rivalSpeedRatio,.62)*Math.pow(rivalPowerRatio,.12)*Math.pow(rivalAccelRatio,.10)*gridPace;r.minSpeed=r.baseSpeed*.72;r.maxSpeed=r.baseSpeed*1.25;r.speed=r.baseSpeed;const rf=frameAt(r.t);r.mesh.position.copy(rf.p).addScaledVector(rf.right,r.lane);r.mesh.position.y=0;r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});$('start').classList.add('hidden');$('carSelectScreen').classList.add('hidden');$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='block';$('pauseBtn').classList.remove('hidden');startSignal.lamps.forEach(l=>{l.material.color.setHex(0x351014);l.material.emissive.setHex(0x170306);l.material.emissiveIntensity=.35});$('lap').textContent='0/3';window.mdDrawLapBoard?.(0);$('time').textContent='00:00';const startCam=player.position.clone().add(new THREE.Vector3(0,5,0));camera.position.copy(startCam).add(new THREE.Vector3(0,95,190));camera.lookAt(0,0,0);}
+function placeCar(){player.position.y=frameAt(progress).p.y;player.rotation.y=heading}
 function nearestTrack(){let best=Infinity,bestT=progress,bestFrame=null;for(let i=0;i<360;i++){const t=i/360,f=frameAt(t),d=player.position.distanceToSquared(f.p);if(d<best){best=d;bestT=t;bestFrame=f}}return {t:bestT,frame:bestFrame}}
 function pauseGame(){if(!running)return;paused=!paused;window.mdCrazyEvent(paused?'gameplayStop':'gameplayStart');$('pause').classList.toggle('hidden',!paused);$('pauseText').textContent=(window.mdLanguage==='en'?'Current speed: ':'Velocidade atual: ')+Math.round(speed*220)+' km/h.';if(paused){gas=brake=handbrake=left=right=false;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('active'))}}
 function returnToMenu(){document.body.classList.remove('md-racing');window.mdCrazyEvent('gameplayStop');running=false;paused=false;speed=0;gas=brake=handbrake=left=right=false;$('pause').classList.add('hidden');$('finish').classList.add('hidden');$('raceSignal').classList.add('hidden');$('pauseBtn').style.display='none';$('start').classList.remove('hidden');$('carSelectScreen').classList.add('hidden');$('speed').textContent='0'}
@@ -672,7 +695,7 @@ const oldPosition=player.position.clone();
 player.position.addScaledVector(forward,speed*43*dt);
 placeCar();
 // Encontrar a posição relativa à pista para detectar saída e contar voltas.
-const nearest=nearestTrack();progress=nearest.t;
+const nearest=nearestTrack();progress=nearest.t;player.position.y=nearest.frame.p.y;
 const fromCenter=player.position.clone().sub(nearest.frame.p);
 lateral=fromCenter.dot(nearest.frame.right);
 offRoad=Math.abs(lateral)>roadWidth*.5-1.2;
@@ -707,7 +730,7 @@ for(const r of rivals){
   if(r.laps>=3){r.finished=true;r.finishTime=elapsed;r.t=0;r.speed=0;}
  }
  const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);
- r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z);
+ r.mesh.position.set(rp.x,rf.p.y,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z);
  r.mesh.userData.wheels.forEach(w=>w.rotation.x-=r.speed*dt*180);
  const delta=player.position.clone().sub(r.mesh.position);delta.y=0;const dist=delta.length();
  if(dist<3.35){const normal=dist>.001?delta.normalize():new THREE.Vector3(1,0,0);player.position.addScaledVector(normal,(3.35-dist)+.12);speed=Math.min(speed,.28);heading+=steer*.08;r.mesh.position.addScaledVector(normal,-.12)}
@@ -734,6 +757,6 @@ $('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(
 }
 function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);if(!running){const menuTime=now*.00012;const menuCamera=new THREE.Vector3(18+Math.sin(menuTime)*10,112,238+Math.cos(menuTime)*8);camera.position.lerp(menuCamera,.012);camera.lookAt(0,0,-12)}renderer.render(scene,camera);requestAnimationFrame(animate)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-const f0=frameAt(0);heading=Math.atan2(f0.tan.x,f0.tan.z);player.position.set(f0.p.x,0,f0.p.z);player.rotation.y=heading;rivals.forEach(r=>{const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);r.mesh.position.set(rp.x,0,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});camera.position.set(18,112,238);camera.lookAt(0,0,-12);window.mdSceneReady=true;if(window.mdCrazyReady){try{window.CrazyGames.SDK.game.loadingStop()}catch(e){}}requestAnimationFrame(animate);
+const f0=frameAt(0);heading=Math.atan2(f0.tan.x,f0.tan.z);player.position.set(f0.p.x,f0.p.y,f0.p.z);player.rotation.y=heading;rivals.forEach(r=>{const rf=frameAt(r.t),rp=rf.p.clone().addScaledVector(rf.right,r.lane);r.mesh.position.set(rp.x,rf.p.y,rp.z);r.mesh.rotation.y=Math.atan2(rf.tan.x,rf.tan.z)});camera.position.set(18,112,238);camera.lookAt(0,0,-12);window.mdSceneReady=true;if(window.mdCrazyReady){try{window.CrazyGames.SDK.game.loadingStop()}catch(e){}}requestAnimationFrame(animate);
 </script>
 </body></html>
