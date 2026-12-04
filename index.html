@@ -476,28 +476,42 @@ for(let i=0;i<90;i++){
  const flower=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),flowerMats[i%3]);
  flower.position.set(p.x,.48,p.z);scene.add(flower);
 }
-// Lago ampliado e deslocado para junto da reta superior, visível diretamente da pista.
-const lakeCenter=new THREE.Vector3(0,0,-76);
-const shoreMat=mat(0xaaa17c,.92),waterMat=new THREE.MeshPhysicalMaterial({color:0x16a9c4,roughness:.13,metalness:.08,clearcoat:1,clearcoatRoughness:.06});
-const shore=new THREE.Mesh(new THREE.CircleGeometry(1,96),shoreMat);
-shore.rotation.x=-Math.PI/2;shore.scale.set(48,28,1);shore.position.set(0,-.27,-76);shore.receiveShadow=true;scene.add(shore);
-const lake=new THREE.Mesh(new THREE.CircleGeometry(1,96),waterMat);
-lake.rotation.x=-Math.PI/2;lake.scale.set(43,24,1);lake.position.set(0,-.205,-76);lake.receiveShadow=true;scene.add(lake);
-// Faixas claras de margem e pequenas pedras tornam o contorno do lago legível à distância.
-const pebbleMat=mat(0xd2c9a8,.9);
-for(let i=0;i<110;i++){
- const a=i/110*Math.PI*2,rx=46.5,rz=27,x=Math.cos(a)*rx,z=-76+Math.sin(a)*rz;
- const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.22,.48),0),pebbleMat);
- pebble.position.set(x,.08,z);pebble.scale.y=.48;scene.add(pebble);
+// Lago natural amplo, com margem irregular, águas profundas e vegetação de brejo.
+const lakeCenter=new THREE.Vector3(0,0,-229);
+const shoreMat=new THREE.MeshStandardMaterial({color:0x8d9a70,roughness:1});
+const shallowMat=new THREE.MeshPhysicalMaterial({color:0x278b91,roughness:.24,metalness:.04,clearcoat:.8,clearcoatRoughness:.12});
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x126b86,roughness:.12,metalness:.08,clearcoat:1,clearcoatRoughness:.04});
+const shore=new THREE.Mesh(new THREE.CircleGeometry(1,128),shoreMat);
+shore.rotation.x=-Math.PI/2;shore.scale.set(112,76,1);shore.position.set(0,-.29,-229);shore.receiveShadow=true;scene.add(shore);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(1,128),waterMat);
+lake.rotation.x=-Math.PI/2;lake.scale.set(104,68,1);lake.position.set(0,-.20,-229);lake.receiveShadow=true;scene.add(lake);
+const shallows=new THREE.Mesh(new THREE.RingGeometry(.91,1,128),shallowMat);
+shallows.rotation.x=-Math.PI/2;shallows.scale.set(104,68,1);shallows.position.set(0,-.185,-229);scene.add(shallows);
+// Pequenas ondulações circulares para quebrar o aspecto de uma simples placa azul.
+const rippleMat=new THREE.MeshBasicMaterial({color:0x9bd8d3,transparent:true,opacity:.23,side:THREE.DoubleSide});
+for(let i=0;i<22;i++){
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.94,.955,48),rippleMat);
+ const x=rand(-83,83),z=rand(-45,45);
+ ring.rotation.x=-Math.PI/2;ring.scale.set(rand(2.5,6),rand(1.2,3),1);
+ ring.position.set(x,-.165,-229+z);scene.add(ring);
 }
-// Juncos altos na margem, sem esconder a superfície da água.
-const reedMat=mat(0x668044);
-for(let i=0;i<68;i++){
- const a=i/68*Math.PI*2,rx=44.5,rz=25.1,x=Math.cos(a)*rx,z=-76+Math.sin(a)*rz;
- const reed=new THREE.Mesh(new THREE.ConeGeometry(.13,1.25,5),reedMat);
- reed.position.set(x,.16,z);reed.rotation.z=Math.sin(a)*.18;scene.add(reed);
+// Margem orgânica com pedras, areia, capim e juncos em grupos irregulares.
+const pebbleMat=mat(0xbab18e,.96),reedMat=mat(0x668044);
+for(let i=0;i<190;i++){
+ const a=i/190*Math.PI*2+rand(-.035,.035),rx=rand(106,115),rz=rand(70,79);
+ const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.28,.78),0),pebbleMat);
+ pebble.position.set(Math.cos(a)*rx,.04,-229+Math.sin(a)*rz);pebble.scale.y=.42;scene.add(pebble);
 }
-// Patos estilizados em 3D, com corpo, pescoço, cabeça e bico.
+for(let i=0;i<115;i++){
+ const a=rand(0,Math.PI*2),rx=rand(98,112),rz=rand(62,76),x=Math.cos(a)*rx,z=-229+Math.sin(a)*rz;
+ const clump=new THREE.Group();
+ for(let j=0;j<3;j++){
+  const reed=new THREE.Mesh(new THREE.ConeGeometry(rand(.09,.17),rand(.8,1.65),5),reedMat);
+  reed.position.set(rand(-.35,.35),.45+rand(0,.3),rand(-.35,.35));reed.rotation.z=rand(-.2,.2);clump.add(reed);
+ }
+ clump.position.set(x,0,z);scene.add(clump);
+}
+// Patos em grupos sobre a água, com deslocamento suave durante a corrida.
 const ducks=[];
 function makeDuck(x,z,phase){
  const duck=new THREE.Group(),feather=mat(0xf0eee0,.72),wingMat=mat(0x8b6540,.85),beakMat=mat(0xe6a52c,.55),eyeMat=mat(0x111820,.4);
@@ -509,10 +523,36 @@ function makeDuck(x,z,phase){
  const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eyeMat);eye.position.set(.22,.98,.88);duck.add(eye);
  duck.position.set(x,-.02,z);duck.rotation.y=phase;scene.add(duck);ducks.push({mesh:duck,phase,x,z});
 }
-[[-22,-81],[-9,-69],[7,-84],[22,-72],[0,-76]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
-// Túnel de concreto atravessando uma das retas superiores. A faixa de rodagem permanece livre.
+[[-68,-246],[-42,-211],[-12,-251],[25,-224],[58,-249],[73,-207],[-2,-194],[39,-270]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
+// Ponte rodoviária atravessando o lago: tabuleiro alinhado à pista, vigas e pilares dentro da água.
+{
+ let bridgeT=0,best=Infinity;
+ for(let i=0;i<900;i++){const t=i/900,p=track.getPointAt(t),d=(p.x-0)**2+(p.z+180)**2;if(d<best){best=d;bridgeT=t;}}
+ const bridgeLength=116,halfT=bridgeLength/(2*trackLength),deckMat=mat(0x777f85,.86),beamMat=mat(0x4b555c,.82),railMat=mat(0xc5cbd0,.55,.35);
+ for(let i=0;i<=42;i++){
+  const t=(bridgeT-halfT+2*halfT*i/42+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.72,3.1),deckMat);
+  slab.position.set(f.p.x,-.48,f.p.z);slab.rotation.y=yaw;slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+  for(const side of [-1,1]){
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(.34,1.12,3.1),railMat);
+   rail.position.copy(f.p).addScaledVector(f.right,side*9.35);rail.position.y=.72;rail.rotation.y=yaw;scene.add(rail);
+   const beam=new THREE.Mesh(new THREE.BoxGeometry(.62,.8,3.1),beamMat);
+   beam.position.copy(f.p).addScaledVector(f.right,side*7.8);beam.position.y=-1.1;beam.rotation.y=yaw;scene.add(beam);
+  }
+ }
+ for(const offset of [-8,8]){
+  for(const along of [-43,0,43]){
+   const t=(bridgeT+along/trackLength+1)%1,f=frameAt(t),p=f.p.clone().addScaledVector(f.right,offset);
+   const pier=new THREE.Mesh(new THREE.BoxGeometry(1.8,5.2,2.4),beamMat);
+   pier.position.set(p.x,-3.0,p.z);pier.castShadow=true;scene.add(pier);
+   const cap=new THREE.Mesh(new THREE.BoxGeometry(2.8,.42,3.1),railMat);
+   cap.position.set(p.x,-.55,p.z);scene.add(cap);
+  }
+ }
+}
+// Túnel de concreto em uma reta distante da ponte, com entrada e saída marcadas.
 function makeStraightTunnel(t0,t1){
- const concrete=mat(0x737d82,.9),inside=mat(0x343e45,.95),count=18;
+ const concrete=mat(0x69747b,.88),inside=mat(0x26333b,.95),count=28;
  for(let i=0;i<=count;i++){
   const f=frameAt(t0+(t1-t0)*i/count),yaw=Math.atan2(f.tan.x,f.tan.z);
   for(const side of [-1,1]){
@@ -522,11 +562,19 @@ function makeStraightTunnel(t0,t1){
   }
   const roof=new THREE.Mesh(new THREE.BoxGeometry(20.8,.9,1.5),concrete);
   roof.position.set(f.p.x,8.15,f.p.z);roof.rotation.y=yaw;roof.castShadow=true;scene.add(roof);
+  if(i%4===0){
+   const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.15,.12,.45),new THREE.MeshBasicMaterial({color:0xffe8a3}));
+   lamp.position.set(f.p.x,7.55,f.p.z);lamp.rotation.y=yaw;scene.add(lamp);
+  }
  }
- const entrance=frameAt(t0),sign=new THREE.Mesh(new THREE.BoxGeometry(18,1.1,.55),inside);
- sign.position.set(entrance.p.x,7.15,entrance.p.z);sign.rotation.y=Math.atan2(entrance.tan.x,entrance.tan.z);scene.add(sign);
+ for(const t of [t0,t1]){
+  const f=frameAt(t),portal=new THREE.Mesh(new THREE.BoxGeometry(20.8,8.8,1.1),inside);
+  portal.position.set(f.p.x,4.1,f.p.z);portal.rotation.y=Math.atan2(f.tan.x,f.tan.z);portal.material.side=THREE.DoubleSide;scene.add(portal);
+  const arch=new THREE.Mesh(new THREE.BoxGeometry(21.8,.65,1.8),concrete);
+  arch.position.set(f.p.x,8.45,f.p.z);arch.rotation.y=Math.atan2(f.tan.x,f.tan.z);scene.add(arch);
+ }
 }
-// Estrutura de túnel removida para manter a pista totalmente livre.
+makeStraightTunnel(.025,.095);
 
 const trackMapSamples=Array.from({length:240},(_,i)=>track.getPointAt(i/240));
 const trackMapBounds=(()=>{const xs=trackMapSamples.map(p=>p.x),zs=trackMapSamples.map(p=>p.z);return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}})();
