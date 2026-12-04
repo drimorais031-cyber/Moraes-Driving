@@ -524,35 +524,32 @@ function makeDuck(x,z,phase){
  duck.position.set(x,-.02,z);duck.rotation.y=phase;scene.add(duck);ducks.push({mesh:duck,phase,x,z});
 }
 [[-68,-246],[-42,-211],[-12,-251],[25,-224],[58,-249],[73,-207],[-2,-194],[39,-270]].forEach((p,i)=>makeDuck(p[0],p[1],i*1.15));
-// Ponte rodoviária atravessando o lago: tabuleiro alinhado à pista, vigas e pilares dentro da água.
-{
- let bridgeT=0,best=Infinity;
- for(let i=0;i<900;i++){const t=i/900,p=track.getPointAt(t),d=(p.x-0)**2+(p.z+180)**2;if(d<best){best=d;bridgeT=t;}}
- const bridgeLength=116,halfT=bridgeLength/(2*trackLength),deckMat=mat(0x777f85,.86),beamMat=mat(0x4b555c,.82),railMat=mat(0xc5cbd0,.55,.35);
- for(let i=0;i<=42;i++){
-  const t=(bridgeT-halfT+2*halfT*i/42+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
-  const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.72,3.1),deckMat);
-  slab.position.set(f.p.x,-.48,f.p.z);slab.rotation.y=yaw;slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
-  for(const side of [-1,1]){
-   const rail=new THREE.Mesh(new THREE.BoxGeometry(.34,1.12,3.1),railMat);
-   rail.position.copy(f.p).addScaledVector(f.right,side*9.35);rail.position.y=.72;rail.rotation.y=yaw;scene.add(rail);
-   const beam=new THREE.Mesh(new THREE.BoxGeometry(.62,.8,3.1),beamMat);
-   beam.position.copy(f.p).addScaledVector(f.right,side*7.8);beam.position.y=-1.1;beam.rotation.y=yaw;scene.add(beam);
+// Ponte rodoviária elevada com tabuleiro, vigas, pilares e guarda-corpo metálico.
+ {
+  let bridgeT=0,best=Infinity;
+  for(let i=0;i<900;i++){const t=i/900,p=track.getPointAt(t),d=p.x*p.x+(p.z+180)**2;if(d<best){best=d;bridgeT=t;}}
+  const bridgeLength=116,halfT=bridgeLength/(2*trackLength),deckMat=mat(0x777f85,.86),beamMat=mat(0x414b53,.82),railMat=mat(0xb8c3c9,.48,.55),postMat=mat(0x59656d,.72),steps=58;
+  for(let i=0;i<=steps;i++){
+   const t=(bridgeT-halfT+2*halfT*i/steps+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
+   const slab=new THREE.Mesh(new THREE.BoxGeometry(22,.9,bridgeLength/steps+.12),deckMat);
+   slab.position.set(f.p.x,.12,f.p.z);slab.rotation.y=yaw;slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+   for(const side of [-1,1]){
+    const girder=new THREE.Mesh(new THREE.BoxGeometry(.72,1.25,bridgeLength/steps+.18),beamMat);
+    girder.position.copy(f.p).addScaledVector(f.right,side*7.9);girder.position.y=-.82;girder.rotation.y=yaw;scene.add(girder);
+    if(i%3===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.55,.24),postMat);post.position.copy(f.p).addScaledVector(f.right,side*10.35);post.position.y=1.28;post.rotation.y=yaw;scene.add(post);}
+    for(const h of [.78,1.48]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,bridgeLength/steps+.2),railMat);bar.position.copy(f.p).addScaledVector(f.right,side*10.35);bar.position.y=h;bar.rotation.y=yaw;scene.add(bar);}
+   }
+  }
+  for(const along of [-48,-24,0,24,48]){
+   const t=(bridgeT+along/trackLength+1)%1,f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
+   const cross=new THREE.Mesh(new THREE.BoxGeometry(20,.65,2.1),beamMat);cross.position.set(f.p.x,-1.75,f.p.z);cross.rotation.y=yaw;scene.add(cross);
+   const pier=new THREE.Mesh(new THREE.BoxGeometry(2.2,5.2,2.4),beamMat);pier.position.set(f.p.x,-4.45,f.p.z);pier.castShadow=true;scene.add(pier);
+   const footing=new THREE.Mesh(new THREE.BoxGeometry(4.2,.8,4.2),postMat);footing.position.set(f.p.x,-6.9,f.p.z);scene.add(footing);
   }
  }
- for(const offset of [-8,8]){
-  for(const along of [-43,0,43]){
-   const t=(bridgeT+along/trackLength+1)%1,f=frameAt(t),p=f.p.clone().addScaledVector(f.right,offset);
-   const pier=new THREE.Mesh(new THREE.BoxGeometry(1.8,5.2,2.4),beamMat);
-   pier.position.set(p.x,-3.0,p.z);pier.castShadow=true;scene.add(pier);
-   const cap=new THREE.Mesh(new THREE.BoxGeometry(2.8,.42,3.1),railMat);
-   cap.position.set(p.x,-.55,p.z);scene.add(cap);
-  }
- }
-}
-// Túnel de concreto em uma reta distante da ponte, com entrada e saída marcadas.
+ // Túnel de concreto em uma reta distante da ponte, com entrada e saída marcadas.
 function makeStraightTunnel(t0,t1){
- const concrete=mat(0x69747b,.88),inside=mat(0x26333b,.95),count=28;
+ const concrete=mat(0x929da3,.82),inside=mat(0x66747b,.9),count=34;
  for(let i=0;i<=count;i++){
   const f=frameAt(t0+(t1-t0)*i/count),yaw=Math.atan2(f.tan.x,f.tan.z);
   for(const side of [-1,1]){
@@ -568,10 +565,17 @@ function makeStraightTunnel(t0,t1){
   }
  }
  for(const t of [t0,t1]){
-  const f=frameAt(t),portal=new THREE.Mesh(new THREE.BoxGeometry(20.8,8.8,1.1),inside);
-  portal.position.set(f.p.x,4.1,f.p.z);portal.rotation.y=Math.atan2(f.tan.x,f.tan.z);portal.material.side=THREE.DoubleSide;scene.add(portal);
-  const arch=new THREE.Mesh(new THREE.BoxGeometry(21.8,.65,1.8),concrete);
-  arch.position.set(f.p.x,8.45,f.p.z);arch.rotation.y=Math.atan2(f.tan.x,f.tan.z);scene.add(arch);
+  const f=frameAt(t),yaw=Math.atan2(f.tan.x,f.tan.z);
+  // Portal aberto, sem painel escuro bloqueando a passagem do carro.
+  for(const side of [-1,1]){
+   const column=new THREE.Mesh(new THREE.BoxGeometry(1.25,8.4,1.8),concrete);
+   const p=f.p.clone().addScaledVector(f.right,side*9.65);
+   column.position.set(p.x,4.15,p.z);column.rotation.y=yaw;column.castShadow=true;scene.add(column);
+  }
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(21.1,1.05,2.1),concrete);
+  lintel.position.set(f.p.x,8.25,f.p.z);lintel.rotation.y=yaw;lintel.castShadow=true;scene.add(lintel);
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(19.1,.24,.28),new THREE.MeshStandardMaterial({color:0xd1d8da,roughness:.7}));
+  trim.position.set(f.p.x,7.55,f.p.z);trim.rotation.y=yaw;scene.add(trim);
  }
 }
 makeStraightTunnel(.025,.095);
