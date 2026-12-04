@@ -352,7 +352,7 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
   profileShape.quadraticCurveTo(sx(135),sy(266),sx(135),sy(248));
   profileShape.closePath();
   const shellGeo=new THREE.ExtrudeGeometry(profileShape,{depth:1.70,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.035,curveSegments:12});
-  const shell=new THREE.Mesh(shellGeo,paint);shell.rotation.y=-Math.PI/2;shell.position.x=.85;shell.castShadow=true;shell.receiveShadow=true;root.add(shell);
+  const shell=new THREE.Mesh(shellGeo,paint);shell.rotation.y=-Math.PI/2;shell.position.x=-.85;shell.castShadow=true;shell.receiveShadow=true;root.add(shell);
  }else sectionMesh(bodySections,paint);
  // Cabine individual: Onix e Golf altos, Lancer sedã e Porsche bem baixo.
  const cabinFront=isCoupe?.62:(isOnix?.76:(isGolf?.76:.83));
@@ -470,11 +470,11 @@ function makeCar(color=0x12bddd,profile=carModels.onix){
   onixSvgTexture.colorSpace=THREE.SRGBColorSpace;
   for(const side of [-1,1]){
    const svgSide=new THREE.Mesh(
-    new THREE.PlaneGeometry(4.32,1.944),
+    new THREE.PlaneGeometry(5.93,2.669),
     new THREE.MeshBasicMaterial({map:onixSvgTexture,transparent:true,side:THREE.DoubleSide,depthWrite:false})
    );
    svgSide.rotation.y=side===1?Math.PI/2:-Math.PI/2;
-   svgSide.position.set(side*.91,1.452,0);
+   svgSide.position.set(side*.865,1.12,0);
    svgSide.renderOrder=5;
    root.add(svgSide);
   }
