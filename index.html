@@ -521,20 +521,24 @@ function makeStraightTunnel(t0,t1){
 }
 // Estrutura de túnel removida para manter a pista totalmente livre.
 
-function drawTrackMap(){
+const trackMapSamples=Array.from({length:240},(_,i)=>track.getPointAt(i/240));
+const trackMapBounds=(()=>{const xs=trackMapSamples.map(p=>p.x),zs=trackMapSamples.map(p=>p.z);return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}})();
+function drawTrackMap(showLivePosition=false){
  const canvas=$('trackMap'),ctx=canvas.getContext('2d');if(!ctx)return;
- ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#10251d';ctx.fillRect(0,0,canvas.width,canvas.height);
- const samples=Array.from({length:240},(_,i)=>track.getPointAt(i/240));
- const xs=samples.map(p=>p.x),zs=samples.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
- const scale=Math.min((canvas.width-48)/(maxX-minX),(canvas.height-42)/(maxZ-minZ));
+ const {minX,maxX,minZ,maxZ}=trackMapBounds,scale=Math.min((canvas.width-48)/(maxX-minX),(canvas.height-42)/(maxZ-minZ));
  const pt=p=>({x:canvas.width/2+(p.x-(minX+maxX)/2)*scale,y:canvas.height/2+(p.z-(minZ+maxZ)/2)*scale});
- ctx.beginPath();samples.forEach((p,i)=>{const q=pt(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});ctx.closePath();
- ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#d7d9d5';ctx.lineWidth=17;ctx.stroke();
- ctx.strokeStyle='#333a40';ctx.lineWidth=13;ctx.stroke();
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#10251d';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.beginPath();trackMapSamples.forEach((p,i)=>{const q=pt(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});ctx.closePath();
+ ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#d7d9d5';ctx.lineWidth=17;ctx.stroke();ctx.strokeStyle='#333a40';ctx.lineWidth=13;ctx.stroke();
  ctx.setLineDash([8,8]);ctx.strokeStyle='#e8e4c8';ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);
- const q=pt(track.getPointAt(0));ctx.fillStyle='#43eaff';ctx.beginPath();ctx.arc(q.x,q.y,5,0,Math.PI*2);ctx.fill();
+ const start=pt(track.getPointAt(0));ctx.fillStyle='#43eaff';ctx.beginPath();ctx.arc(start.x,start.y,5,0,Math.PI*2);ctx.fill();
+ if(showLivePosition&&player){
+  for(const rival of rivals){if(rival.finished)continue;const rp=pt(rival.mesh.position);ctx.fillStyle='#42a5ff';ctx.beginPath();ctx.arc(rp.x,rp.y,4,0,Math.PI*2);ctx.fill();}
+  const here=pt(player.position),ahead=pt(player.position.clone().add(new THREE.Vector3(Math.sin(heading+driftAngle),0,Math.cos(heading+driftAngle)).multiplyScalar(8)));
+  ctx.save();ctx.translate(here.x,here.y);ctx.rotate(Math.atan2(ahead.y-here.y,ahead.x-here.x));ctx.fillStyle='#ffe45c';ctx.strokeStyle='#111820';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ }
 }
-drawTrackMap();
 function rand(a,b){return a+Math.random()*(b-a)}
 let running=false,paused=false,gas=false,brake=false,handbrake=false,left=false,right=false,speed=0,lap=0,elapsed=0,progress=0,previousProgress=0,lateral=0,steer=0,last=performance.now(),cameraShake=0,heading=0,driftAngle=0,lapIndex=0,playerLapArmed=false,offRoad=false,raceReady=false,countdownElapsed=0,playerFinished=false,cutsceneElapsed=0;
 const keys={};
@@ -666,6 +670,7 @@ cameraShake=speed>.8?Math.sin(elapsed*38)*speed*.035:0;camera.position.y+=camera
 camera.fov=THREE.MathUtils.damp(camera.fov,68+speed*11,3.5,dt);camera.updateProjectionMatrix();
 camera.lookAt(target.clone().addScaledVector(lookForward,10));
 $('speed').textContent=Math.round(speed*220);$('lap').textContent=lap+'/3';
+drawTrackMap(true);
 $('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
 }
 function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);if(!running){const menuTime=now*.00012;const menuCamera=new THREE.Vector3(18+Math.sin(menuTime)*10,112,238+Math.cos(menuTime)*8);camera.position.lerp(menuCamera,.012);camera.lookAt(0,0,-12)}renderer.render(scene,camera);requestAnimationFrame(animate)}
